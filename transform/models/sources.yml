@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw_iceberg
+    description: "ACID-consistent Iceberg v2 snapshots materialized into DuckDB via PyIceberg catalog scan."
+    schema: raw_iceberg
+    tables:
+      - name: silver_telemetry_clean
+        description: "Contract-validated and idempotently deduplicated urban telemetry from aeropulse.silver_telemetry_clean."
+      - name: quarantine_telemetry_errors
+        description: "Rejected/anomalous sensor records from aeropulse.quarantine_telemetry_errors."
+      - name: zone_registry
+        description: "Canonical monitored zone metadata across Vietnam and Global benchmark cities."
+      - name: iceberg_snapshot_metadata
+        description: "Active Apache Iceberg snapshot IDs, row counts, and pipeline run metadata."

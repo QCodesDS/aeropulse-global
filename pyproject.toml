@@ -11,6 +11,8 @@ dependencies = [
     "pyarrow>=17.0.0",
     "pyiceberg[sql-sqlite,s3fs]>=0.8.0",
     "duckdb>=1.1.0",
+    "dbt-core>=1.9.0,<1.10.0",
+    "dbt-duckdb>=1.9.0,<1.10.0",
     "tenacity>=9.0.0",
     "structlog>=24.4.0",
     "rich>=13.9.0",
@@ -26,6 +28,7 @@ dev = [
 
 [project.scripts]
 aeropulse-ingest = "ingestion.pipeline:main"
+aeropulse-build = "lakehouse.build_gold:main"
 
 [build-system]
 requires = ["hatchling"]

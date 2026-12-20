@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroPulse Global — Live Urban Air Quality & Lakehouse Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <span class="brand-name">AeroPulse Global</span>
+          <span class="brand-tag" data-i18n="subtitle">Urban Air Telemetry &amp; Lakehouse</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="last-updated-pill" class="pill pill-muted">Loading...</span>
+        <div class="lang-toggle" role="group" aria-label="Language switch">
+          <button id="lang-en" class="lang-btn active" type="button">EN</button>
+          <button id="lang-vi" class="lang-btn" type="button">VI</button>
+        </div>
+        <a class="gh-link" href="https://github.com/QCodesDS/aeropulse-global" target="_blank" rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <nav class="tab-bar" role="tablist">
+      <button id="tab-live" class="tab-btn active" role="tab" aria-selected="true" data-i18n="tabLive">
+        Live Air &amp; Running Advisor
+      </button>
+      <button id="tab-dq" class="tab-btn" role="tab" aria-selected="false" data-i18n="tabDq">
+        Data Quality &amp; Lakehouse Monitor
+      </button>
+    </nav>
+
+    <div id="error-banner" class="error-banner hidden"></div>
+
+    <!-- TAB 1: LIVE AIR & RUNNING ADVISOR (REAL USERS) -->
+    <section id="panel-live" class="tab-panel">
+      <div class="section-header">
+        <div>
+          <h1 data-i18n="heroTitle">Hyper-Local Air Quality &amp; Cleanest Outdoor Hours</h1>
+          <p class="muted" data-i18n="heroDesc">
+            Live hourly PM2.5, US AQI, and 24-hour running suitability scores powered by Apache Iceberg + dbt Core.
+          </p>
+        </div>
+        <div class="region-filters" role="group" aria-label="Region filter">
+          <button class="filter-btn active" data-region="ALL" data-i18n="filterAll">All (10)</button>
+          <button class="filter-btn" data-region="Vietnam" data-i18n="filterVn">Vietnam (6)</button>
+          <button class="filter-btn" data-region="Global" data-i18n="filterGlobal">Global (4)</button>
+        </div>
+      </div>
+
+      <div id="zone-grid" class="zone-grid"></div>
+
+      <div class="spotlight-layout">
+        <!-- Selected Zone Metrics + Advice -->
+        <article class="card spotlight-card">
+          <div class="spotlight-top">
+            <div>
+              <span id="spot-country-badge" class="country-pill">--</span>
+              <h2 id="spot-title">Select a zone</h2>
+              <p id="spot-observed" class="muted mono small">--</p>
+            </div>
+            <div id="spot-aqi-badge" class="aqi-hero-badge">
+              <span class="aqi-num" id="spot-aqi-num">--</span>
+              <span class="aqi-label">US AQI</span>
+            </div>
+          </div>
+
+          <div id="spot-health-banner" class="health-banner">
+            <strong id="spot-category">--</strong>
+            <span id="spot-advice">--</span>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <span class="metric-label">PM2.5</span>
+              <span class="metric-val mono" id="spot-pm25">--</span>
+              <span class="metric-sub">µg/m³</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label" data-i18n="rolling24h">24h Avg PM2.5</span>
+              <span class="metric-val mono" id="spot-rolling">--</span>
+              <span class="metric-sub">µg/m³</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">PM10</span>
+              <span class="metric-val mono" id="spot-pm10">--</span>
+              <span class="metric-sub">µg/m³</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label" data-i18n="runningScore">Outdoor Score</span>
+              <span class="metric-val mono" id="spot-score">--</span>
+              <span class="metric-sub">/ 100</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label" data-i18n="temperature">Temperature</span>
+              <span class="metric-val mono" id="spot-temp">--</span>
+              <span class="metric-sub">°C</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label" data-i18n="humidityWind">Humidity / Wind</span>
+              <span class="metric-val mono" id="spot-hum-wind">--</span>
+              <span class="metric-sub">% · km/h</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Best Running Windows Mart -->
+        <article class="card windows-card">
+          <div class="card-head">
+            <div>
+              <h3 data-i18n="windowsTitle">Best Running &amp; Outdoor Windows (Next 24h)</h3>
+              <p class="muted small" data-i18n="windowsSub">
+                Ranked from dbt Gold mart <code>mart_best_running_windows</code> (05:00–21:00 local time).
+              </p>
+            </div>
+          </div>
+          <div id="windows-list" class="windows-list"></div>
+          <div id="avoid-window" class="avoid-box hidden"></div>
+        </article>
+      </div>
+
+      <!-- 48-Hour Trend Chart -->
+      <article class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <h3 id="chart-title">48-Hour Air Quality Trajectory (Observed vs Forecast)</h3>
+            <p class="muted small" data-i18n="chartSub">
+              Solid line = observed telemetry · Dashed line = forecast · Red dotted line = WHO 24h PM2.5 guideline (15 µg/m³).
+            </p>
+          </div>
+          <div class="metric-switch" role="group">
+            <button class="metric-btn active" data-metric="pm25">PM2.5</button>
+            <button class="metric-btn" data-metric="us_aqi">US AQI</button>
+            <button class="metric-btn" data-metric="running_score" data-i18n="metricScore">Score</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="trend-chart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <!-- TAB 2: DATA QUALITY & LAKEHOUSE MONITOR (HIRING MANAGERS / ENGINEERS) -->
+    <section id="panel-dq" class="tab-panel hidden">
+      <div class="section-header">
+        <div>
+          <h1 data-i18n="dqTitle">Data Quality, Quarantine &amp; Iceberg Lakehouse Monitor</h1>
+          <p class="muted" data-i18n="dqDesc">
+            Live observability across Bronze, Silver, Quarantine, and dbt Gold layers (zero-cost FinOps serving).
+          </p>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <span class="metric-label" data-i18n="kpiPassRate">Data Quality Pass Rate</span>
+          <span class="kpi-val mono green" id="kpi-pass-rate">--</span>
+          <span class="muted small" data-i18n="kpiPassSub">Pydantic Contracts + Spatial Cross-Check</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="metric-label" data-i18n="kpiSilver">Clean Silver Records</span>
+          <span class="kpi-val mono" id="kpi-silver">--</span>
+          <span class="muted small" data-i18n="kpiSilverSub">Idempotently deduplicated in Iceberg v2</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="metric-label" data-i18n="kpiQuarantine">Quarantined Anomalies</span>
+          <span class="kpi-val mono amber" id="kpi-quarantine">--</span>
+          <span class="muted small" data-i18n="kpiQuarantineSub">Isolated faulty sensor records (DLQ)</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="metric-label" data-i18n="kpiScd">SCD Type 2 Zone Versions</span>
+          <span class="kpi-val mono" id="kpi-scd">--</span>
+          <span class="muted small" data-i18n="kpiScdSub">Tracked via dbt snapshot (snap_dim_zone)</span>
+        </div>
+      </div>
+
+      <!-- Lineage Flow -->
+      <article class="card lineage-card">
+        <h3 data-i18n="lineageTitle">End-to-End Medallion &amp; Governance Lineage</h3>
+        <div class="lineage-flow">
+          <div class="lineage-node">
+            <span class="node-tag">INGEST</span>
+            <strong>Open-Meteo / OpenAQ</strong>
+            <span class="small muted">10 zones · 6 cities · Retry/Backoff</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">CONTRACTS</span>
+            <strong>Pydantic + Spatial Check</strong>
+            <span class="small muted">Physics invariants · Quarantine DLQ</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">LAKEHOUSE</span>
+            <strong>Apache Iceberg v2</strong>
+            <span class="small muted">Bronze / Silver / Quarantine</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">TRANSFORM</span>
+            <strong>dbt Core + DuckDB</strong>
+            <span class="small muted">Kimball Star · SCD2 · dbt tests</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">FINOPS 0 USD</span>
+            <strong>GitHub Pages + Parquet</strong>
+            <span class="small muted">Sub-100ms static Gold serving</span>
+          </div>
+        </div>
+      </article>
+
+      <div class="dq-grid">
+        <article class="card">
+          <h3 data-i18n="slaTableTitle">Per-Zone Freshness &amp; Quality SLA (mart_zone_quality_sla)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colZone">Zone</th>
+                  <th data-i18n="colClean">Clean</th>
+                  <th data-i18n="colQuar">Quarantined</th>
+                  <th data-i18n="colPass">Pass %</th>
+                  <th data-i18n="colTier">Tier</th>
+                  <th data-i18n="colSla">SLA</th>
+                </tr>
+              </thead>
+              <tbody id="sla-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3 data-i18n="quarantineTitle">Quarantine Failure Reasons &amp; Iceberg Snapshots</h3>
+          <div id="quarantine-list" class="quarantine-list"></div>
+          <h4 class="subhead" data-i18n="snapshotsHead">Active Apache Iceberg v2 Snapshots</h4>
+          <div id="snapshots-list" class="snapshots-list"></div>
+          <h4 class="subhead" data-i18n="parquetHead">Downloadable Gold Mart Parquet Snapshots</h4>
+          <div class="parquet-links">
+            <a class="parquet-pill" href="./data/dim_zone.parquet" download>dim_zone.parquet</a>
+            <a class="parquet-pill" href="./data/fct_aqi_hourly.parquet" download>fct_aqi_hourly.parquet</a>
+            <a class="parquet-pill" href="./data/mart_best_running_windows.parquet" download>mart_best_running_windows.parquet</a>
+            <a class="parquet-pill" href="./data/mart_zone_quality_sla.parquet" download>mart_zone_quality_sla.parquet</a>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>AeroPulse Global · Apache Iceberg v2 + dbt Core + DuckDB · 0-Cost Serverless Architecture</span>
+      <span>Data: Open-Meteo Air Quality &amp; Weather APIs (CC-BY 4.0)</span>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

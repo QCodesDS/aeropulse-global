@@ -1,0 +1,29 @@
+name: "aeropulse_dbt"
+version: "0.1.0"
+config-version: 2
+
+profile: "aeropulse_duckdb"
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  aeropulse_dbt:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: gold
+
+snapshots:
+  aeropulse_dbt:
+    +target_schema: snapshots

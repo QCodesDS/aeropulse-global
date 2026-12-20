@@ -1,0 +1,106 @@
+"""End-to-end integration test: Apache Iceberg -> DuckDB -> dbt Core (SCD2 + Gold + Tests)."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from ingestion.config import MONITORED_ZONES, Settings
+from ingestion.contracts import compute_record_id, validate_and_split_batch
+from lakehouse.build_gold import (
+    _run_dbt_command,
+    export_serving_artifacts,
+    materialize_iceberg_to_duckdb,
+)
+from lakehouse.iceberg_store import IcebergLakehouse
+
+
+def test_iceberg_to_dbt_gold_and_serving_export(tmp_path: Path) -> None:
+    settings = Settings(
+        storage_mode="local",
+        local_warehouse_dir=str(tmp_path / "warehouse"),
+    )
+    lakehouse = IcebergLakehouse(settings)
+
+    now_hour = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    raw_records: list[dict] = []
+
+    # Create observed (past 3h) + forecast (next 24h) rows across all 10 monitored zones
+    for zone in MONITORED_ZONES:
+        for offset_h in range(-2, 24):
+            ts = now_hour + timedelta(hours=offset_h)
+            is_forecast = offset_h > 0
+            raw_records.append(
+                {
+                    "record_id": compute_record_id("open_meteo", zone.zone_id, ts),
+                    "source": "open_meteo",
+                    "zone_id": zone.zone_id,
+                    "city": zone.city,
+                    "district": zone.district,
+                    "country_code": zone.country_code,
+                    "latitude": zone.latitude,
+                    "longitude": zone.longitude,
+                    "observed_at_utc": ts,
+                    "observed_date": ts.date(),
+                    "pm25": 18.0 + (offset_h % 6) * 4.0,
+                    "pm10": 28.0 + (offset_h % 6) * 5.0,
+                    "us_aqi": 62 + (offset_h % 6) * 8,
+                    "eu_aqi": 45,
+                    "no2": 15.0,
+                    "ozone": 40.0,
+                    "temperature_c": 22.0,
+                    "relative_humidity_pct": 65.0,
+                    "wind_speed_kmh": 10.0,
+                    "precipitation_mm": 0.0,
+                    "is_forecast": is_forecast,
+                    "ingested_at_utc": now_hour,
+                    "batch_id": "test-gold-batch",
+                }
+            )
+
+    # Add 1 faulty record to verify Quarantine flows into mart_zone_quality_sla
+    bad_zone = MONITORED_ZONES[0]
+    raw_records.append(
+        {
+            "record_id": "bad-sensor-rec-1",
+            "source": "open_meteo",
+            "zone_id": bad_zone.zone_id,
+            "city": bad_zone.city,
+            "district": bad_zone.district,
+            "country_code": bad_zone.country_code,
+            "latitude": bad_zone.latitude,
+            "longitude": bad_zone.longitude,
+            "observed_at_utc": now_hour,
+            "observed_date": now_hour.date(),
+            "pm25": -99.0,
+            "pm10": 30.0,
+            "us_aqi": 50,
+            "is_forecast": False,
+            "ingested_at_utc": now_hour,
+            "batch_id": "test-gold-batch",
+        }
+    )
+
+    valid, quarantined = validate_and_split_batch(raw_records, batch_id="test-gold-batch")
+    assert len(quarantined) == 1
+    lakehouse.append_silver_idempotent(valid)
+    lakehouse.append_quarantine(quarantined)
+
+    duckdb_path = tmp_path / "warehouse" / "test_dbt.duckdb"
+    materialize_iceberg_to_duckdb(settings, duckdb_path)
+
+    _run_dbt_command(["build"], duckdb_path)
+
+    serving_dir = tmp_path / "serving"
+    payload_path = export_serving_artifacts(duckdb_path, output_dir=serving_dir)
+    assert payload_path.exists()
+    assert (serving_dir / "fct_aqi_hourly.parquet").exists()
+    assert (serving_dir / "mart_best_running_windows.parquet").exists()
+    assert (serving_dir / "mart_zone_quality_sla.parquet").exists()
+
+    payload = json.loads(payload_path.read_text(encoding="utf-8"))
+    assert payload["meta"]["total_zones"] == len(MONITORED_ZONES)
+    assert payload["meta"]["total_quarantined_records"] == 1
+    assert len(payload["latest"]) == len(MONITORED_ZONES)
+    assert len(payload["running_windows_by_zone"][bad_zone.zone_id]) >= 3

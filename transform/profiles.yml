@@ -1,0 +1,7 @@
+aeropulse_duckdb:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('AEROPULSE_DUCKDB_PATH', '../data/warehouse/aeropulse_dbt.duckdb') }}"
+      threads: 4
