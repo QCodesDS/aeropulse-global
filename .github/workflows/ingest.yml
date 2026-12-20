@@ -1,0 +1,45 @@
+name: Scheduled Live Telemetry Ingestion (0-Cost Serverless Mode)
+
+on:
+  # Uncomment schedule in Sprint 4 once AWS S3 / Cloudflare R2 remote storage is configured:
+  # schedule:
+  #   - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      inject_anomalies:
+        description: "Inject synthetic faulty sensor records to verify Quarantine table"
+        required: false
+        default: "false"
+        type: boolean
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.11
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Run live telemetry ingestion pipeline
+        env:
+          STORAGE_MODE: ${{ vars.STORAGE_MODE || 'local' }}
+          S3_BUCKET: ${{ vars.S3_BUCKET || 'aeropulse-lakehouse' }}
+          S3_REGION: ${{ vars.S3_REGION || 'ap-southeast-1' }}
+          S3_ENDPOINT_URL: ${{ vars.S3_ENDPOINT_URL || '' }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+        run: |
+          if [ "${{ inputs.inject_anomalies }}" = "true" ]; then
+            uv run aeropulse-ingest --inject-anomalies
+          else
+            uv run aeropulse-ingest
+          fi
