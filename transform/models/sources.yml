@@ -13,3 +13,14 @@ sources:
         description: "Canonical monitored zone metadata across Vietnam and Global benchmark cities."
       - name: iceberg_snapshot_metadata
         description: "Active Apache Iceberg snapshot IDs, row counts, and pipeline run metadata."
+
+  - name: raw_oltp
+    description: "OLTP / Debezium CDC tables materialized from PostgreSQL (or SQLite / CDC simulation)."
+    schema: raw_oltp
+    tables:
+      - name: users
+      - name: alert_subscriptions
+      - name: alert_deliveries
+      - name: user_feedback
+      - name: user_events
+      - name: product_source_meta

@@ -14,12 +14,15 @@ from lakehouse.build_gold import (
     materialize_iceberg_to_duckdb,
 )
 from lakehouse.iceberg_store import IcebergLakehouse
+from lakehouse.oltp_sync import materialize_oltp_to_duckdb
 
 
 def test_iceberg_to_dbt_gold_and_serving_export(tmp_path: Path) -> None:
     settings = Settings(
         storage_mode="local",
         local_warehouse_dir=str(tmp_path / "warehouse"),
+        database_url="",
+        local_oltp_sqlite_path=str(tmp_path / "oltp_empty.db"),
     )
     lakehouse = IcebergLakehouse(settings)
 
@@ -89,6 +92,7 @@ def test_iceberg_to_dbt_gold_and_serving_export(tmp_path: Path) -> None:
 
     duckdb_path = tmp_path / "warehouse" / "test_dbt.duckdb"
     materialize_iceberg_to_duckdb(settings, duckdb_path)
+    materialize_oltp_to_duckdb(settings, duckdb_path, seed_demo_if_empty=True)
 
     _run_dbt_command(["build"], duckdb_path)
 
@@ -98,9 +102,15 @@ def test_iceberg_to_dbt_gold_and_serving_export(tmp_path: Path) -> None:
     assert (serving_dir / "fct_aqi_hourly.parquet").exists()
     assert (serving_dir / "mart_best_running_windows.parquet").exists()
     assert (serving_dir / "mart_zone_quality_sla.parquet").exists()
+    assert (serving_dir / "mart_product_funnel.parquet").exists()
+    assert (serving_dir / "mart_user_retention_cohort.parquet").exists()
+    assert (serving_dir / "mart_alert_precision.parquet").exists()
 
     payload = json.loads(payload_path.read_text(encoding="utf-8"))
     assert payload["meta"]["total_zones"] == len(MONITORED_ZONES)
     assert payload["meta"]["total_quarantined_records"] == 1
     assert len(payload["latest"]) == len(MONITORED_ZONES)
     assert len(payload["running_windows_by_zone"][bad_zone.zone_id]) >= 3
+    assert len(payload["product_analytics"]["funnel"]) == 5
+    assert len(payload["product_analytics"]["retention_cohorts"]) >= 5
+    assert len(payload["product_analytics"]["alert_precision"]) == 2

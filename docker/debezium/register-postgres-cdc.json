@@ -1,0 +1,19 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+  "database.hostname": "postgres",
+  "database.port": "5432",
+  "database.user": "aeropulse",
+  "database.password": "aeropulse_dev_pass",
+  "database.dbname": "aeropulse",
+  "topic.prefix": "aeropulse",
+  "plugin.name": "pgoutput",
+  "slot.name": "aeropulse_cdc_slot",
+  "publication.autocreate.mode": "filtered",
+  "schema.include.list": "app",
+  "table.include.list": "app.users,app.alert_subscriptions,app.alert_deliveries,app.user_feedback,app.user_events",
+  "tombstones.on.delete": "true",
+  "decimal.handling.mode": "double",
+  "time.precision.mode": "connect",
+  "snapshot.mode": "initial"
+}

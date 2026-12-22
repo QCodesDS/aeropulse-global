@@ -23,7 +23,7 @@ jobs:
         run: uv sync --extra dev
 
       - name: Lint with ruff
-        run: uv run ruff check ingestion lakehouse bot tests
+        run: uv run ruff check ingestion lakehouse bot streaming orchestration tests
 
-      - name: Run unit, Iceberg, dbt Gold & Bot tests
+      - name: Run unit, Iceberg, dbt Gold, Bot & CDC tests
         run: uv run pytest -v

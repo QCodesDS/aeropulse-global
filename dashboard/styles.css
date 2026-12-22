@@ -662,6 +662,49 @@ body {
   background: rgba(56, 189, 248, 0.25);
 }
 
+/* Funnel & Cohort Styles (Sprint 3 Product Analytics) */
+.funnel-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.funnel-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.funnel-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.funnel-track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.funnel-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--green));
+}
+
+.cohort-cell {
+  border-radius: 6px;
+  padding: 4px 8px;
+  display: inline-block;
+  min-width: 56px;
+  text-align: center;
+  font-weight: 600;
+}
+
 .error-banner {
   background: rgba(239, 68, 68, 0.15);
   border: 1px solid var(--red);

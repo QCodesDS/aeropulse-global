@@ -42,6 +42,9 @@
       <button id="tab-dq" class="tab-btn" role="tab" aria-selected="false" data-i18n="tabDq">
         Data Quality &amp; Lakehouse Monitor
       </button>
+      <button id="tab-product" class="tab-btn" role="tab" aria-selected="false" data-i18n="tabProduct">
+        Product Analytics &amp; CDC
+      </button>
     </nav>
 
     <div id="error-banner" class="error-banner hidden"></div>
@@ -255,9 +258,120 @@
             <a class="parquet-pill" href="./data/fct_aqi_hourly.parquet" download>fct_aqi_hourly.parquet</a>
             <a class="parquet-pill" href="./data/mart_best_running_windows.parquet" download>mart_best_running_windows.parquet</a>
             <a class="parquet-pill" href="./data/mart_zone_quality_sla.parquet" download>mart_zone_quality_sla.parquet</a>
+            <a class="parquet-pill" href="./data/mart_product_funnel.parquet" download>mart_product_funnel.parquet</a>
+            <a class="parquet-pill" href="./data/mart_user_retention_cohort.parquet" download>mart_user_retention_cohort.parquet</a>
+            <a class="parquet-pill" href="./data/mart_alert_precision.parquet" download>mart_alert_precision.parquet</a>
           </div>
         </article>
       </div>
+    </section>
+
+    <!-- TAB 3: PRODUCT ANALYTICS & DEBEZIUM CDC (E-COMMERCE / PRODUCT TECH) -->
+    <section id="panel-product" class="tab-panel hidden">
+      <div class="section-header">
+        <div>
+          <h1 data-i18n="prodTitle">Product Analytics, Retention Cohorts &amp; Debezium CDC</h1>
+          <p class="muted" data-i18n="prodDesc">
+            Real-time OLTP state captured via PostgreSQL WAL → Debezium CDC → Redpanda Stream-Table Join → dbt Product Marts.
+          </p>
+        </div>
+        <span id="product-mode-badge" class="badge badge-warn mono">--</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <span class="metric-label" data-i18n="kpiUsers">Total Bot Users</span>
+          <span class="kpi-val mono" id="kpi-prod-users">--</span>
+          <span class="muted small" data-i18n="kpiUsersSub">Tracked in OLTP app.users</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="metric-label" data-i18n="kpiSubs">Active Subscriptions</span>
+          <span class="kpi-val mono green" id="kpi-prod-subs">--</span>
+          <span class="muted small" data-i18n="kpiSubsSub">Synced to KTable via Debezium CDC</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="metric-label" data-i18n="kpiActivation">Subscribe Conversion</span>
+          <span class="kpi-val mono" id="kpi-prod-conv">--</span>
+          <span class="muted small" data-i18n="kpiActivationSub">bot_started → zone_subscribed</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="metric-label" data-i18n="kpiPrecision">Alert Precision</span>
+          <span class="kpi-val mono green" id="kpi-prod-precision">--</span>
+          <span class="muted small" data-i18n="kpiPrecisionSub">% feedback rated Helpful</span>
+        </div>
+      </div>
+
+      <article class="card lineage-card">
+        <h3 data-i18n="cdcArchTitle">Real-Time Debezium CDC &amp; Stream-Table Join Topology</h3>
+        <div class="lineage-flow">
+          <div class="lineage-node">
+            <span class="node-tag">OLTP</span>
+            <strong>PostgreSQL (wal_level=logical)</strong>
+            <span class="small muted">users · subscriptions · feedback · events</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">CDC</span>
+            <strong>Debezium (pgoutput)</strong>
+            <span class="small muted">c / u / d / r + tombstones</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">STREAM</span>
+            <strong>Redpanda + KTable Join</strong>
+            <span class="small muted">Watermark · Idempotent alerts</span>
+          </div>
+          <span class="arrow">→</span>
+          <div class="lineage-node">
+            <span class="node-tag">PRODUCT MARTS</span>
+            <strong>dbt Core Analytics</strong>
+            <span class="small muted">Funnel · D1/D3/D7 Cohort · CTR</span>
+          </div>
+        </div>
+      </article>
+
+      <div class="dq-grid">
+        <article class="card">
+          <h3 data-i18n="funnelTitle">Activation Funnel (mart_product_funnel)</h3>
+          <div id="funnel-bars" class="funnel-bars"></div>
+        </article>
+
+        <article class="card">
+          <h3 data-i18n="precisionTitle">Alert Delivery &amp; Feedback Precision (mart_alert_precision)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colAlertType">Alert Type</th>
+                  <th data-i18n="colSent">Sent</th>
+                  <th data-i18n="colCtr">Feedback CTR</th>
+                  <th data-i18n="colHelpful">Helpful</th>
+                  <th data-i18n="colPrecision">Precision</th>
+                </tr>
+              </thead>
+              <tbody id="precision-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <article class="card" style="margin-top: 16px;">
+        <h3 data-i18n="cohortTitle">Daily Signup Retention Cohort (mart_user_retention_cohort)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="colCohortDate">Cohort Date</th>
+                <th data-i18n="colCohortSize">Users</th>
+                <th>Day 1 %</th>
+                <th>Day 3 %</th>
+                <th>Day 7 %</th>
+              </tr>
+            </thead>
+            <tbody id="cohort-tbody"></tbody>
+          </table>
+        </div>
+      </article>
     </section>
   </main>
 

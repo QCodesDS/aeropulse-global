@@ -14,8 +14,8 @@ AeroPulse Global is a **0-cost Dual-Mode Data Engineering Lakehouse** built for 
 - [x] **Sprint 1:** Live multi-city ingestion (Open-Meteo + optional OpenAQ v3), Pydantic Data Contracts, Same-City Spatial Anomaly Quarantine, and Idempotent **Apache Iceberg v2** Bronze/Silver/Quarantine Lakehouse.
 - [x] **Sprint 2A & 2B:** `dbt Core` + `DuckDB` Kimball Star Schema (`dim_zone` backed by **SCD Type 2 `dbt snapshot`**, `fct_aqi_hourly` with 24h rolling windows, `mart_best_running_windows`, `mart_zone_quality_sla`, **21 automated `dbt tests`**) + Bilingual (EN/VI) Public Web Dashboard deployed live on GitHub Pages.
 - [x] **Sprint 2C:** EN/VN Telegram Alert Bot (`bot/telegram_bot.py` + AWS Lambda webhook `bot/lambda_handler.py`), dual-mode OLTP repository (PostgreSQL `REPLICA IDENTITY FULL` + SQLite fallback), and idempotent Alert Dispatch Engine (`aeropulse-dispatch`) with 3h cooldown & inline user feedback buttons.
-- [ ] **Sprint 3:** PostgreSQL → Debezium CDC → Redpanda Stream-Table Join + Product Analytics Mart (DAU/MAU, Activation Funnel, D7/D30 Retention Cohort) + Airflow orchestration.
-- [ ] **Sprint 4:** AWS Terraform IaC (S3, Glue, CloudFront, Budgets Alert) & cloud migration playbook.
+- [x] **Sprint 3:** PostgreSQL (`pgoutput`) → **Debezium CDC** → **Redpanda** + stateful **Stream-Table Join** (`streaming/`, handling `c/u/d/r`, tombstones, event-time watermarks & idempotency) + **Product Analytics Gold Marts** (`mart_product_funnel`, `mart_user_retention_cohort`, `mart_alert_precision`) + **Apache Airflow TaskFlow DAG** (`orchestration/`) + Dashboard Tab 3.
+- [ ] **Sprint 4:** AWS Terraform IaC (S3, Glue Data Catalog, Athena, CloudFront, Budgets Alert) & cloud migration playbook.
 
 ## Quickstart (Local, 0 USD)
 

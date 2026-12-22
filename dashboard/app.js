@@ -3,6 +3,7 @@ const I18N = {
     subtitle: "Urban Air Telemetry & Lakehouse",
     tabLive: "Live Air & Running Advisor",
     tabDq: "Data Quality & Lakehouse Monitor",
+    tabProduct: "Product Analytics & CDC",
     heroTitle: "Hyper-Local Air Quality & Cleanest Outdoor Hours",
     heroDesc:
       "Live hourly PM2.5, US AQI, and 24-hour running suitability scores powered by Apache Iceberg + dbt Core.",
@@ -45,6 +46,28 @@ const I18N = {
     avoidPrefix: "Avoid peak pollution:",
     noQuarantine: "0 anomalies quarantined in current snapshot — all sensors healthy.",
     observedAt: "Observed local time:",
+    prodTitle: "Product Analytics, Retention Cohorts & Debezium CDC",
+    prodDesc:
+      "Real-time OLTP state captured via PostgreSQL WAL → Debezium CDC → Redpanda Stream-Table Join → dbt Product Marts.",
+    kpiUsers: "Total Bot Users",
+    kpiUsersSub: "Tracked in OLTP app.users",
+    kpiSubs: "Active Subscriptions",
+    kpiSubsSub: "Synced to KTable via Debezium CDC",
+    kpiActivation: "Subscribe Conversion",
+    kpiActivationSub: "bot_started → zone_subscribed",
+    kpiPrecision: "Alert Precision",
+    kpiPrecisionSub: "% feedback rated Helpful",
+    cdcArchTitle: "Real-Time Debezium CDC & Stream-Table Join Topology",
+    funnelTitle: "Activation Funnel (mart_product_funnel)",
+    precisionTitle: "Alert Delivery & Feedback Precision (mart_alert_precision)",
+    cohortTitle: "Daily Signup Retention Cohort (mart_user_retention_cohort)",
+    colAlertType: "Alert Type",
+    colSent: "Sent",
+    colCtr: "Feedback CTR",
+    colHelpful: "Helpful",
+    colPrecision: "Precision",
+    colCohortDate: "Cohort Date",
+    colCohortSize: "Users",
     advice: {
       Good: "Air quality is clean. Ideal conditions for running, cycling, and outdoor activities.",
       Moderate:
@@ -63,6 +86,7 @@ const I18N = {
     subtitle: "Dữ liệu Không khí & Lakehouse Đô thị",
     tabLive: "Không khí Live & Giờ Chạy bộ",
     tabDq: "Giám sát Chất lượng Dữ liệu & Lakehouse",
+    tabProduct: "Product Analytics & Debezium CDC",
     heroTitle: "Chất lượng Không khí Theo Quận & Khung giờ Chạy bộ Sạch nhất",
     heroDesc:
       "Chỉ số PM2.5, US AQI theo giờ và gợi ý khung giờ vàng ra ngoài 24h tới từ Apache Iceberg + dbt Core.",
@@ -105,6 +129,28 @@ const I18N = {
     avoidPrefix: "Nên tránh giờ ô nhiễm đỉnh điểm:",
     noQuarantine: "Không có bản ghi lỗi trong snapshot hiện tại — các trạm đều ổn định.",
     observedAt: "Thời điểm đo (giờ địa phương):",
+    prodTitle: "Product Analytics, Retention Cohort & Debezium CDC",
+    prodDesc:
+      "Trạng thái OLTP đồng bộ qua PostgreSQL WAL → Debezium CDC → Redpanda Stream-Table Join → dbt Product Marts.",
+    kpiUsers: "Tổng Người dùng Bot",
+    kpiUsersSub: "Lưu tại OLTP app.users",
+    kpiSubs: "Đăng ký Đang bật",
+    kpiSubsSub: "Đồng bộ KTable qua Debezium CDC",
+    kpiActivation: "Tỷ lệ Đăng ký",
+    kpiActivationSub: "bot_started → zone_subscribed",
+    kpiPrecision: "Độ chính xác Cảnh báo",
+    kpiPrecisionSub: "% phản hồi đánh giá Hữu ích",
+    cdcArchTitle: "Kiến trúc Debezium CDC & Stream-Table Join Thời gian thực",
+    funnelTitle: "Phễu Kích hoạt Người dùng (mart_product_funnel)",
+    precisionTitle: "Hiệu quả Cảnh báo & Phản hồi (mart_alert_precision)",
+    cohortTitle: "Bảng Giữ chân Người dùng theo Ngày (mart_user_retention_cohort)",
+    colAlertType: "Loại cảnh báo",
+    colSent: "Đã gửi",
+    colCtr: "Tỷ lệ phản hồi",
+    colHelpful: "Hữu ích",
+    colPrecision: "Độ chính xác",
+    colCohortDate: "Ngày đăng ký",
+    colCohortSize: "Số user",
     advice: {
       Good: "Không khí trong lành. Rất lý tưởng để chạy bộ, đạp xe và cho trẻ nhỏ vui chơi ngoài trời.",
       Moderate:
@@ -158,6 +204,7 @@ function renderAll() {
   renderWindows();
   renderChart();
   renderDqPanel();
+  renderProductPanel();
 }
 
 function renderZoneGrid() {
@@ -419,6 +466,91 @@ function renderDqPanel() {
     .join("");
 }
 
+function renderProductPanel() {
+  const pa = state.payload.product_analytics;
+  if (!pa) return;
+
+  const meta = pa.source_meta || {};
+  const funnel = pa.funnel || [];
+  const cohorts = pa.retention_cohorts || [];
+  const precision = pa.alert_precision || [];
+
+  const modeBadge = document.getElementById("product-mode-badge");
+  const mode = meta.data_mode || "empty";
+  if (mode === "live_postgres_cdc" || mode === "live_sqlite_oltp") {
+    modeBadge.className = "badge badge-ok mono";
+    modeBadge.textContent = `LIVE OLTP (${mode})`;
+  } else {
+    modeBadge.className = "badge badge-warn mono";
+    modeBadge.textContent = "CDC SIMULATION DATASET";
+  }
+
+  document.getElementById("kpi-prod-users").textContent = (meta.total_users ?? 0).toLocaleString();
+  document.getElementById("kpi-prod-subs").textContent = (meta.active_subscriptions ?? 0).toLocaleString();
+
+  const subStage = funnel.find((f) => f.stage_name === "zone_subscribed");
+  document.getElementById("kpi-prod-conv").textContent = subStage
+    ? `${subStage.overall_conversion_pct}%`
+    : "0%";
+
+  const totalFeedback = precision.reduce((acc, r) => acc + Number(r.feedback_responses || 0), 0);
+  const totalHelpful = precision.reduce((acc, r) => acc + Number(r.helpful_count || 0), 0);
+  const overallPrecision =
+    totalFeedback > 0 ? ((100.0 * totalHelpful) / totalFeedback).toFixed(1) : "100.0";
+  document.getElementById("kpi-prod-precision").textContent = `${overallPrecision}%`;
+
+  const funnelEl = document.getElementById("funnel-bars");
+  funnelEl.innerHTML = funnel
+    .map(
+      (f) => `
+      <div class="funnel-row">
+        <div class="funnel-meta">
+          <span><strong>#${f.step_order}</strong> <code class="mono">${f.stage_name}</code></span>
+          <span class="mono"><strong>${f.users_reached}</strong> users (${f.overall_conversion_pct}% · step ${f.step_conversion_pct}%)</span>
+        </div>
+        <div class="funnel-track">
+          <div class="funnel-fill" style="width:${Math.max(4, f.overall_conversion_pct)}%"></div>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+
+  const precBody = document.getElementById("precision-tbody");
+  precBody.innerHTML = precision
+    .map(
+      (r) => `
+      <tr>
+        <td class="mono"><strong>${r.alert_type}</strong></td>
+        <td class="mono">${r.total_deliveries}</td>
+        <td class="mono">${r.feedback_ctr_pct}%</td>
+        <td class="mono">${r.helpful_count} / ${r.feedback_responses}</td>
+        <td><span class="badge badge-ok mono">${r.alert_precision_pct}%</span></td>
+      </tr>
+    `
+    )
+    .join("");
+
+  const cohortBody = document.getElementById("cohort-tbody");
+  const heatStyle = (pct) => {
+    const alpha = Math.min(0.65, Math.max(0.08, Number(pct) / 110));
+    return `background: rgba(16, 185, 129, ${alpha.toFixed(2)}); color: #f8fafc;`;
+  };
+  cohortBody.innerHTML = cohorts
+    .map(
+      (c) => `
+      <tr>
+        <td class="mono">${c.cohort_date}</td>
+        <td class="mono"><strong>${c.cohort_size}</strong></td>
+        <td><span class="cohort-cell mono" style="${heatStyle(c.day_1_retention_pct)}">${c.day_1_retention_pct}%</span></td>
+        <td><span class="cohort-cell mono" style="${heatStyle(c.day_3_retention_pct)}">${c.day_3_retention_pct}%</span></td>
+        <td><span class="cohort-cell mono" style="${heatStyle(c.day_7_retention_pct)}">${c.day_7_retention_pct}%</span></td>
+      </tr>
+    `
+    )
+    .join("");
+}
+
 function wireEvents() {
   document.getElementById("lang-en").addEventListener("click", () => {
     state.lang = "en";
@@ -431,20 +563,23 @@ function wireEvents() {
 
   const tabLive = document.getElementById("tab-live");
   const tabDq = document.getElementById("tab-dq");
+  const tabProduct = document.getElementById("tab-product");
   const panelLive = document.getElementById("panel-live");
   const panelDq = document.getElementById("panel-dq");
+  const panelProduct = document.getElementById("panel-product");
 
-  tabLive.addEventListener("click", () => {
-    tabLive.classList.add("active");
-    tabDq.classList.remove("active");
-    panelLive.classList.remove("hidden");
-    panelDq.classList.add("hidden");
-  });
-  tabDq.addEventListener("click", () => {
-    tabDq.classList.add("active");
-    tabLive.classList.remove("active");
-    panelDq.classList.remove("hidden");
-    panelLive.classList.add("hidden");
+  const tabs = [
+    [tabLive, panelLive],
+    [tabDq, panelDq],
+    [tabProduct, panelProduct],
+  ];
+  tabs.forEach(([btn, panel]) => {
+    btn.addEventListener("click", () => {
+      tabs.forEach(([b, p]) => {
+        b.classList.toggle("active", b === btn);
+        p.classList.toggle("hidden", p !== panel);
+      });
+    });
   });
 
   document.querySelectorAll(".filter-btn").forEach((btn) => {

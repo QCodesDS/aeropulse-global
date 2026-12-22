@@ -72,3 +72,40 @@ models:
           - not_null
           - accepted_values:
               values: ["HEALTHY", "STALE", "NO_DATA"]
+
+  - name: mart_product_funnel
+    description: "End-to-end activation funnel across Telegram Bot & Alert lifecycle."
+    columns:
+      - name: step_order
+        tests:
+          - unique
+          - not_null
+      - name: stage_name
+        tests:
+          - unique
+          - not_null
+          - accepted_values:
+              values:
+                - "bot_started"
+                - "language_selected"
+                - "zone_subscribed"
+                - "alert_sent"
+                - "feedback_submitted"
+
+  - name: mart_user_retention_cohort
+    description: "Daily signup cohort retention (D1/D3/D7) computed from OLTP/CDC user events."
+    columns:
+      - name: cohort_date
+        tests:
+          - unique
+          - not_null
+
+  - name: mart_alert_precision
+    description: "Alert delivery volume, feedback CTR, and helpfulness precision by alert type."
+    columns:
+      - name: alert_type
+        tests:
+          - unique
+          - not_null
+          - accepted_values:
+              values: ["morning_digest", "spike_alert"]

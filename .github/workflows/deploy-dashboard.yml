@@ -36,7 +36,8 @@ jobs:
       - name: Run End-to-End Pipeline (Live API -> Iceberg -> dbt Core -> Gold Export)
         env:
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
-        run: uv run aeropulse-build --inject-anomalies
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: uv run aeropulse-build --inject-anomalies --seed-demo-product
 
       - name: Dispatch Idempotent Telegram Alerts (when secrets configured)
         env:

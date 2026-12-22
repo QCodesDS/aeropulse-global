@@ -35,6 +35,7 @@ from lakehouse.iceberg_store import (
     SILVER_TABLE,
     IcebergLakehouse,
 )
+from lakehouse.oltp_sync import materialize_oltp_to_duckdb
 
 logger = structlog.get_logger(__name__)
 console = Console()
@@ -211,6 +212,9 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
             "fct_aqi_hourly",
             "mart_best_running_windows",
             "mart_zone_quality_sla",
+            "mart_product_funnel",
+            "mart_user_retention_cohort",
+            "mart_alert_precision",
         ):
             parquet_path = (output_dir / f"{mart}.parquet").as_posix()
             con.execute(f"COPY main_gold.{mart} TO '{parquet_path}' (FORMAT PARQUET)")
@@ -322,6 +326,17 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
             "SELECT COUNT(*) FROM snapshots.snap_dim_zone"
         ).fetchone()[0]
 
+        product_meta_rows = _fetch_dicts(con, "SELECT * FROM raw_oltp.product_source_meta LIMIT 1")
+        product_funnel = _fetch_dicts(
+            con, "SELECT * FROM main_gold.mart_product_funnel ORDER BY step_order"
+        )
+        retention_cohorts = _fetch_dicts(
+            con, "SELECT * FROM main_gold.mart_user_retention_cohort ORDER BY cohort_date DESC"
+        )
+        alert_precision = _fetch_dicts(
+            con, "SELECT * FROM main_gold.mart_alert_precision ORDER BY alert_type"
+        )
+
     total_clean = sum(int(r["clean_records"]) for r in quality_sla)
     total_quarantined = sum(int(r["quarantined_records"]) for r in quality_sla)
     total_all = total_clean + total_quarantined
@@ -354,6 +369,12 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
         "running_windows_by_zone": windows_by_zone,
         "quality_sla": quality_sla,
         "quarantine_breakdown": quarantine_breakdown,
+        "product_analytics": {
+            "source_meta": product_meta_rows[0] if product_meta_rows else {"data_mode": "empty"},
+            "funnel": product_funnel,
+            "retention_cohorts": retention_cohorts,
+            "alert_precision": alert_precision,
+        },
     }
 
     payload_path = output_dir / "dashboard_payload.json"
@@ -373,7 +394,11 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
     return payload_path
 
 
-def run_build(skip_ingest: bool = False, inject_anomalies: bool = False) -> Path:
+def run_build(
+    skip_ingest: bool = False,
+    inject_anomalies: bool = False,
+    seed_demo_product: bool = False,
+) -> Path:
     settings = get_settings()
     duckdb_path = settings.warehouse_path / "aeropulse_dbt.duckdb"
 
@@ -381,7 +406,8 @@ def run_build(skip_ingest: bool = False, inject_anomalies: bool = False) -> Path
         run_pipeline(inject_anomalies=inject_anomalies)
 
     materialize_iceberg_to_duckdb(settings, duckdb_path)
-    # `dbt build` executes staging -> SCD2 snapshot -> Gold marts -> all 21 dbt tests in DAG order
+    materialize_oltp_to_duckdb(settings, duckdb_path, seed_demo_if_empty=seed_demo_product)
+    # `dbt build` executes staging -> SCD2 snapshot -> Gold marts -> all dbt tests in DAG order
     _run_dbt_command(["build"], duckdb_path)
     return export_serving_artifacts(duckdb_path)
 
@@ -400,8 +426,17 @@ def main() -> None:
         action="store_true",
         help="Inject synthetic sensor anomalies to populate Quarantine SLA metrics",
     )
+    parser.add_argument(
+        "--seed-demo-product",
+        action="store_true",
+        help="Seed deterministic CDC simulation cohort if OLTP database has 0 real users",
+    )
     args = parser.parse_args()
-    run_build(skip_ingest=args.skip_ingest, inject_anomalies=args.inject_anomalies)
+    run_build(
+        skip_ingest=args.skip_ingest,
+        inject_anomalies=args.inject_anomalies,
+        seed_demo_product=args.seed_demo_product,
+    )
 
 
 if __name__ == "__main__":
