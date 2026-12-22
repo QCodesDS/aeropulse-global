@@ -391,7 +391,7 @@ function updateMapTiles() {
   }
 
   state.tileLayer = L.tileLayer(baseUrl, {
-    attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+    attribution: "&copy; Esri",
     maxZoom: 15,
     minZoom: 9,
     zIndex: 1,
@@ -415,6 +415,7 @@ function initMapIfNeeded() {
     scrollWheelZoom: false,
     zoomControl: true,
   });
+  state.mapInstance.attributionControl.setPrefix(false);
   updateMapTiles();
   state.markersLayer = L.layerGroup().addTo(state.mapInstance);
 }
