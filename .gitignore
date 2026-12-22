@@ -35,6 +35,7 @@ transform/.user.yml
 
 # Terraform
 infra/terraform/.terraform/
+infra/terraform/.build/
 infra/terraform/*.tfstate
 infra/terraform/*.tfstate.*
 infra/terraform/*.tfvars
