@@ -113,11 +113,15 @@ def _evaluate_subscription(
         if delivery_id is None:
             stats.skipped_cooldown_or_duplicate += 1
         else:
-            district_name = snapshot.get("district")
-            header = (
-                f"☀️ <b>Bản tin Sáng — {sub.city} ({district_name})</b>"
+            district_name = (
+                snapshot.get("district_vi") or snapshot.get("district")
                 if sub.language_code == "vi"
-                else f"☀️ <b>Morning Air Digest — {sub.city} ({district_name})</b>"
+                else snapshot.get("district")
+            )
+            header = (
+                f"☀️ <b>Chào buổi sáng — {district_name} (TP.HCM)</b>"
+                if sub.language_code == "vi"
+                else f"☀️ <b>Morning Air Digest — {district_name} (HCMC)</b>"
             )
             msg = format_live_zone_report(
                 snapshot=snapshot,
@@ -166,12 +170,15 @@ def _evaluate_subscription(
             stats.skipped_cooldown_or_duplicate += 1
             return
 
-        header = (
-            f"🚨 <b>Cảnh báo Bụi mịn PM2.5 vượt ngưỡng ({sub.pm25_threshold} µg/m³) — "
-            f"{sub.city} ({snapshot.get('district')})</b>"
+        district_name = (
+            snapshot.get("district_vi") or snapshot.get("district")
             if sub.language_code == "vi"
-            else f"🚨 <b>PM2.5 Spike Alert (&gt;{sub.pm25_threshold} µg/m³) — "
-            f"{sub.city} ({snapshot.get('district')})</b>"
+            else snapshot.get("district")
+        )
+        header = (
+            f"🚨 <b>Nhắc nhở: Bụi mịn tại {district_name} đang tăng cao!</b>"
+            if sub.language_code == "vi"
+            else f"🚨 <b>Alert: Fine dust rising in {district_name} (HCMC)!</b>"
         )
         msg = format_live_zone_report(
             snapshot=snapshot,

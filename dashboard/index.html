@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AeroPulse HCMC — All 22 Districts Air Quality &amp; Lakehouse Monitor</title>
+  <title>Không Khí TP.HCM — Theo dõi Bụi mịn 22 Quận/Huyện</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -14,208 +14,243 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <div class="brand-dot"></div>
+        <div id="brand-status-dot" class="brand-dot"></div>
         <div>
-          <span class="brand-name">AeroPulse HCMC</span>
-          <span class="brand-tag" data-i18n="subtitle">Ho Chi Minh City · All 22 Districts Lakehouse</span>
+          <span id="brand-name" class="brand-name">Không Khí TP.HCM</span>
+          <span id="brand-tag" class="brand-tag">Theo dõi bụi mịn 22 Quận/Huyện · AeroPulse</span>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <span id="last-updated-pill" class="pill pill-muted">Loading...</span>
+        <span id="last-updated-pill" class="pill pill-muted">Đang tải...</span>
+        <button id="theme-toggle" class="icon-btn" type="button" title="Đổi giao diện Sáng / Tối" aria-label="Toggle light or dark theme">
+          🌙
+        </button>
         <div class="lang-toggle" role="group" aria-label="Language switch">
-          <button id="lang-en" class="lang-btn active" type="button">EN</button>
-          <button id="lang-vi" class="lang-btn" type="button">VI</button>
+          <button id="lang-vi" class="lang-btn active" type="button">VI</button>
+          <button id="lang-en" class="lang-btn" type="button">EN</button>
         </div>
-        <a class="gh-link" href="https://github.com/QCodesDS/aeropulse-global" target="_blank" rel="noopener noreferrer">
-          GitHub ↗
-        </a>
       </div>
     </div>
   </header>
 
   <main class="container main-content">
-    <nav class="tab-bar" role="tablist">
+    <!-- Technical Tabs Bar: hidden by default for everyday users; shown in ?view=tech or via footer toggle -->
+    <nav id="tech-tab-bar" class="tab-bar hidden" role="tablist">
       <button id="tab-live" class="tab-btn active" role="tab" aria-selected="true" data-i18n="tabLive">
-        Live Air &amp; Running Advisor
+        Giao diện Người dùng
       </button>
       <button id="tab-dq" class="tab-btn" role="tab" aria-selected="false" data-i18n="tabDq">
-        Data Quality &amp; Lakehouse Monitor
+        Data Quality &amp; Lakehouse
       </button>
       <button id="tab-product" class="tab-btn" role="tab" aria-selected="false" data-i18n="tabProduct">
         Product Analytics &amp; CDC
+      </button>
+      <button id="close-tech-btn" class="tab-close-btn" type="button" data-i18n="closeTech">
+        ✕ Đóng góc kỹ sư
       </button>
     </nav>
 
     <div id="error-banner" class="error-banner hidden"></div>
 
-    <!-- TAB 1: LIVE AIR & RUNNING ADVISOR (REAL USERS) -->
+    <!-- =================================================================== -->
+    <!-- PANEL 1: EVERYDAY USER VIEW (CLEAN, ZERO IT JARGON, ALL AGES)       -->
+    <!-- =================================================================== -->
     <section id="panel-live" class="tab-panel">
-      <div class="section-header">
-        <div>
-          <h1 data-i18n="heroTitle">Ho Chi Minh City Air Quality — All 22 Districts</h1>
-          <p class="muted" data-i18n="heroDesc">
-            Live hourly PM2.5, US AQI, and 24-hour running suitability scores across every district in HCMC.
-          </p>
+      <!-- Quick My-District Selector Bar (Always visible first, persisted in localStorage) -->
+      <div class="my-district-bar">
+        <div class="my-district-left">
+          <label for="quick-district-select" class="selector-label" data-i18n="yourDistrictLabel">
+            📍 Khu vực của bạn:
+          </label>
+          <select id="quick-district-select" class="district-select" aria-label="Chọn quận hoặc huyện"></select>
         </div>
-        <div class="controls-bar">
-          <input
-            id="district-search"
-            class="search-input"
-            type="search"
-            placeholder="Search district (e.g. District 7, Thu Duc)..."
-            aria-label="Search HCMC district"
-          />
-        </div>
+        <a href="#all-districts-section" class="jump-link" data-i18n="compareAllLink">
+          So sánh cả 22 Quận/Huyện ↓
+        </a>
       </div>
 
-      <div class="filter-strip">
-        <div class="region-filters" role="group" aria-label="HCMC sub-region filter">
-          <button class="filter-btn active" data-region="ALL" data-i18n="filterAll">All (22)</button>
-          <button class="filter-btn" data-region="Central" data-i18n="filterCentral">Central (7)</button>
-          <button class="filter-btn" data-region="East" data-i18n="filterEast">East · Thu Duc (1)</button>
-          <button class="filter-btn" data-region="South" data-i18n="filterSouth">South (3)</button>
-          <button class="filter-btn" data-region="West" data-i18n="filterWest">West (5)</button>
-          <button class="filter-btn" data-region="North" data-i18n="filterNorth">North (3)</button>
-          <button class="filter-btn" data-region="Suburban" data-i18n="filterSuburban">Suburban (3)</button>
-        </div>
-        <div id="hcmc-summary-strip" class="summary-strip"></div>
-      </div>
-
-      <div id="zone-grid" class="zone-grid"></div>
-
+      <!-- Hero Spotlight + Cleanest Outdoor Windows -->
       <div class="spotlight-layout">
-        <!-- Selected Zone Metrics + Advice -->
+        <!-- Main Health Verdict Card -->
         <article class="card spotlight-card">
           <div class="spotlight-top">
             <div>
-              <span id="spot-country-badge" class="country-pill">--</span>
-              <h2 id="spot-title">Select a zone</h2>
-              <p id="spot-observed" class="muted mono small">--</p>
+              <span id="spot-area-badge" class="area-pill">--</span>
+              <h1 id="spot-title" class="hero-district-title">Quận 1</h1>
+              <p id="spot-observed" class="muted small">--</p>
             </div>
             <div id="spot-aqi-badge" class="aqi-hero-badge">
               <span class="aqi-num" id="spot-aqi-num">--</span>
-              <span class="aqi-label">US AQI</span>
+              <span class="aqi-label" data-i18n="aqiShort">Chỉ số AQI</span>
             </div>
           </div>
 
+          <!-- 1-Sentence Plain Verdict Banner -->
           <div id="spot-health-banner" class="health-banner">
-            <strong id="spot-category">--</strong>
-            <span id="spot-advice">--</span>
+            <strong id="spot-category" class="verdict-title">--</strong>
+            <p id="spot-advice" class="verdict-desc">--</p>
           </div>
 
-          <div class="metrics-grid">
-            <div class="metric-box">
-              <span class="metric-label">PM2.5</span>
-              <span class="metric-val mono" id="spot-pm25">--</span>
-              <span class="metric-sub">µg/m³</span>
+          <!-- 3 Practical Daily Action Cards -->
+          <div class="action-grid">
+            <div class="action-box">
+              <span class="action-icon">😷</span>
+              <div>
+                <span class="action-title" data-i18n="actionMaskTitle">Khẩu trang</span>
+                <p id="action-mask-text" class="action-text">--</p>
+              </div>
             </div>
-            <div class="metric-box">
-              <span class="metric-label" data-i18n="rolling24h">24h Avg PM2.5</span>
-              <span class="metric-val mono" id="spot-rolling">--</span>
-              <span class="metric-sub">µg/m³</span>
+            <div class="action-box">
+              <span class="action-icon">🏃</span>
+              <div>
+                <span class="action-title" data-i18n="actionSportTitle">Thể thao &amp; Trẻ nhỏ</span>
+                <p id="action-sport-text" class="action-text">--</p>
+              </div>
             </div>
-            <div class="metric-box">
-              <span class="metric-label">PM10</span>
-              <span class="metric-val mono" id="spot-pm10">--</span>
-              <span class="metric-sub">µg/m³</span>
+            <div class="action-box">
+              <span class="action-icon">🌤️</span>
+              <div>
+                <span class="action-title" data-i18n="actionWeatherTitle">Thời tiết hiện tại</span>
+                <p id="action-weather-text" class="action-text">--</p>
+              </div>
             </div>
-            <div class="metric-box">
-              <span class="metric-label" data-i18n="runningScore">Outdoor Score</span>
-              <span class="metric-val mono" id="spot-score">--</span>
-              <span class="metric-sub">/ 100</span>
+          </div>
+
+          <!-- Simple, Plain-Language Secondary Metrics -->
+          <div class="metrics-strip">
+            <div class="mini-metric">
+              <span class="mini-label" data-i18n="pm25Label">Bụi mịn PM2.5</span>
+              <span class="mini-val" id="spot-pm25">--</span>
+              <span class="mini-hint" data-i18n="whoHint">An toàn WHO: &lt;15</span>
             </div>
-            <div class="metric-box">
-              <span class="metric-label" data-i18n="temperature">Temperature</span>
-              <span class="metric-val mono" id="spot-temp">--</span>
-              <span class="metric-sub">°C</span>
+            <div class="mini-metric">
+              <span class="mini-label" data-i18n="outdoorScoreLabel">Mức dễ chịu ra ngoài</span>
+              <span class="mini-val" id="spot-score">--</span>
+              <span class="mini-hint" id="spot-score-label">--</span>
             </div>
-            <div class="metric-box">
-              <span class="metric-label" data-i18n="humidityWind">Humidity / Wind</span>
-              <span class="metric-val mono" id="spot-hum-wind">--</span>
-              <span class="metric-sub">% · km/h</span>
+            <div class="mini-metric">
+              <span class="mini-label" data-i18n="humidityWindLabel">Độ ẩm &amp; Gió</span>
+              <span class="mini-val" id="spot-hum-wind">--</span>
+              <span class="mini-hint" data-i18n="pm10Hint">Bụi thô PM10: <span id="spot-pm10">--</span></span>
             </div>
           </div>
         </article>
 
-        <!-- Best Running Windows Mart -->
+        <!-- Cleanest Outdoor Hours Card -->
         <article class="card windows-card">
           <div class="card-head">
-            <div>
-              <h3 data-i18n="windowsTitle">Best Running &amp; Outdoor Windows (Next 24h)</h3>
-              <p class="muted small" data-i18n="windowsSub">
-                Ranked from dbt Gold mart <code>mart_best_running_windows</code> (05:00–21:00 local time).
-              </p>
-            </div>
+            <h2 data-i18n="windowsTitle">Khung giờ sạch nhất 24h tới</h2>
+            <p class="muted small" data-i18n="windowsSub">
+              Gợi ý theo dự báo bụi mịn, nhiệt độ và lượng mưa (05:00 – 21:00).
+            </p>
           </div>
           <div id="windows-list" class="windows-list"></div>
           <div id="avoid-window" class="avoid-box hidden"></div>
         </article>
       </div>
 
-      <!-- 48-Hour Trend Chart -->
+      <!-- Simple, Easy-to-Read 48-Hour Trend Chart -->
       <article class="card chart-card">
         <div class="chart-header">
           <div>
-            <h3 id="chart-title">48-Hour Air Quality Trajectory (Observed vs Forecast)</h3>
+            <h2 id="chart-title">Diễn biến bụi mịn 48 giờ</h2>
             <p class="muted small" data-i18n="chartSub">
-              Solid line = observed telemetry · Dashed line = forecast · Red dotted line = WHO 24h PM2.5 guideline (15 µg/m³).
+              Nét liền là thực tế đã đo · Nét đứt là dự báo sắp tới · Đường xanh chấm là ngưỡng an toàn WHO (15).
             </p>
           </div>
           <div class="metric-switch" role="group">
-            <button class="metric-btn active" data-metric="pm25">PM2.5</button>
-            <button class="metric-btn" data-metric="us_aqi">US AQI</button>
-            <button class="metric-btn" data-metric="running_score" data-i18n="metricScore">Score</button>
+            <button class="metric-btn active" data-metric="pm25" data-i18n="metricPm25">Bụi mịn PM2.5</button>
+            <button class="metric-btn" data-metric="us_aqi" data-i18n="metricAqi">Chỉ số AQI</button>
+            <button class="metric-btn" data-metric="running_score" data-i18n="metricScore">Điểm thể thao</button>
           </div>
         </div>
         <div class="chart-wrap">
           <canvas id="trend-chart"></canvas>
         </div>
       </article>
+
+      <!-- All 22 HCMC Districts Comparison Section -->
+      <section id="all-districts-section" class="all-districts-section">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="allDistrictsTitle">So sánh nhanh 22 Quận / Huyện TP.HCM</h2>
+            <p class="muted small" data-i18n="allDistrictsSub">
+              Chạm vào bất kỳ quận/huyện nào để xem chi tiết &amp; lưu làm khu vực mặc định của bạn.
+            </p>
+          </div>
+          <input
+            id="district-search"
+            class="search-input"
+            type="search"
+            placeholder="Tìm nhanh (vd: Quận 7, Thủ Đức, Gò Vấp, Cần Giờ)..."
+            aria-label="Tìm quận huyện TP.HCM"
+          />
+        </div>
+
+        <div class="filter-strip">
+          <div class="region-filters" role="group" aria-label="Lọc khu vực TP.HCM">
+            <button class="filter-btn active" data-region="ALL" data-i18n="filterAll">Tất cả (22)</button>
+            <button class="filter-btn" data-region="Central" data-i18n="filterCentral">Trung tâm (7)</button>
+            <button class="filter-btn" data-region="East" data-i18n="filterEast">Khu Đông (1)</button>
+            <button class="filter-btn" data-region="South" data-i18n="filterSouth">Khu Nam (3)</button>
+            <button class="filter-btn" data-region="West" data-i18n="filterWest">Khu Tây (5)</button>
+            <button class="filter-btn" data-region="North" data-i18n="filterNorth">Khu Bắc (3)</button>
+            <button class="filter-btn" data-region="Suburban" data-i18n="filterSuburban">Ngoại thành (3)</button>
+          </div>
+          <div id="hcmc-summary-strip" class="summary-strip"></div>
+        </div>
+
+        <div id="zone-grid" class="zone-grid"></div>
+      </section>
     </section>
 
-    <!-- TAB 2: DATA QUALITY & LAKEHOUSE MONITOR (HIRING MANAGERS / ENGINEERS) -->
+    <!-- =================================================================== -->
+    <!-- PANEL 2: DATA QUALITY & LAKEHOUSE MONITOR (RECRUITERS / ENGINEERS)  -->
+    <!-- =================================================================== -->
     <section id="panel-dq" class="tab-panel hidden">
       <div class="section-header">
         <div>
-          <h1 data-i18n="dqTitle">Data Quality, Quarantine &amp; Iceberg Lakehouse Monitor</h1>
+          <h1 data-i18n="dqTitle">Data Quality, Quarantine &amp; Apache Iceberg Lakehouse</h1>
           <p class="muted" data-i18n="dqDesc">
-            Live observability across Bronze, Silver, Quarantine, and dbt Gold layers (zero-cost FinOps serving).
+            Live observability across Bronze, Silver, Quarantine, and dbt Gold layers (0-cost FinOps serving).
           </p>
         </div>
+        <a class="gh-link" href="https://github.com/QCodesDS/aeropulse-global" target="_blank" rel="noopener noreferrer">
+          GitHub Repository ↗
+        </a>
       </div>
 
       <div class="kpi-grid">
         <div class="card kpi-card">
-          <span class="metric-label" data-i18n="kpiPassRate">Data Quality Pass Rate</span>
+          <span class="mini-label">Data Quality Pass Rate</span>
           <span class="kpi-val mono green" id="kpi-pass-rate">--</span>
-          <span class="muted small" data-i18n="kpiPassSub">Pydantic Contracts + Spatial Cross-Check</span>
+          <span class="muted small">Pydantic Contracts + Spatial Cross-Check</span>
         </div>
         <div class="card kpi-card">
-          <span class="metric-label" data-i18n="kpiSilver">Clean Silver Records</span>
+          <span class="mini-label">Clean Silver Records</span>
           <span class="kpi-val mono" id="kpi-silver">--</span>
-          <span class="muted small" data-i18n="kpiSilverSub">Idempotently deduplicated in Iceberg v2</span>
+          <span class="muted small">Idempotently deduplicated in Iceberg v2</span>
         </div>
         <div class="card kpi-card">
-          <span class="metric-label" data-i18n="kpiQuarantine">Quarantined Anomalies</span>
+          <span class="mini-label">Quarantined Anomalies</span>
           <span class="kpi-val mono amber" id="kpi-quarantine">--</span>
-          <span class="muted small" data-i18n="kpiQuarantineSub">Isolated faulty sensor records (DLQ)</span>
+          <span class="muted small">Isolated faulty sensor records (DLQ)</span>
         </div>
         <div class="card kpi-card">
-          <span class="metric-label" data-i18n="kpiScd">SCD Type 2 Zone Versions</span>
+          <span class="mini-label">SCD Type 2 Versions</span>
           <span class="kpi-val mono" id="kpi-scd">--</span>
-          <span class="muted small" data-i18n="kpiScdSub">Tracked via dbt snapshot (snap_dim_zone)</span>
+          <span class="muted small">Tracked via dbt snapshot (snap_dim_zone)</span>
         </div>
       </div>
 
-      <!-- Lineage Flow -->
       <article class="card lineage-card">
-        <h3 data-i18n="lineageTitle">End-to-End Medallion &amp; Governance Lineage</h3>
+        <h3>End-to-End Medallion &amp; Governance Lineage</h3>
         <div class="lineage-flow">
           <div class="lineage-node">
             <span class="node-tag">INGEST</span>
-            <strong>Open-Meteo / OpenAQ</strong>
-            <span class="small muted">22 HCMC districts · 2 Batch Calls</span>
+            <strong>Open-Meteo Batch API</strong>
+            <span class="small muted">22 HCMC districts · 2 HTTP calls</span>
           </div>
           <span class="arrow">→</span>
           <div class="lineage-node">
@@ -233,30 +268,30 @@
           <div class="lineage-node">
             <span class="node-tag">TRANSFORM</span>
             <strong>dbt Core + DuckDB</strong>
-            <span class="small muted">Kimball Star · SCD2 · dbt tests</span>
+            <span class="small muted">7 Gold Marts · SCD2 · 34 tests</span>
           </div>
           <span class="arrow">→</span>
           <div class="lineage-node">
             <span class="node-tag">FINOPS 0 USD</span>
-            <strong>GitHub Pages + Parquet</strong>
-            <span class="small muted">Sub-100ms static Gold serving</span>
+            <strong>GitHub Pages / CloudFront</strong>
+            <span class="small muted">Static Parquet + JSON serving</span>
           </div>
         </div>
       </article>
 
       <div class="dq-grid">
         <article class="card">
-          <h3 data-i18n="slaTableTitle">Per-Zone Freshness &amp; Quality SLA (mart_zone_quality_sla)</h3>
+          <h3>Per-District Freshness &amp; Quality SLA (mart_zone_quality_sla)</h3>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th data-i18n="colZone">Zone</th>
-                  <th data-i18n="colClean">Clean</th>
-                  <th data-i18n="colQuar">Quarantined</th>
-                  <th data-i18n="colPass">Pass %</th>
-                  <th data-i18n="colTier">Tier</th>
-                  <th data-i18n="colSla">SLA</th>
+                  <th>District</th>
+                  <th>Clean</th>
+                  <th>Quarantined</th>
+                  <th>Pass %</th>
+                  <th>Tier</th>
+                  <th>SLA</th>
                 </tr>
               </thead>
               <tbody id="sla-tbody"></tbody>
@@ -265,11 +300,11 @@
         </article>
 
         <article class="card">
-          <h3 data-i18n="quarantineTitle">Quarantine Failure Reasons &amp; Iceberg Snapshots</h3>
+          <h3>Quarantine Breakdown &amp; Iceberg Snapshots</h3>
           <div id="quarantine-list" class="quarantine-list"></div>
-          <h4 class="subhead" data-i18n="snapshotsHead">Active Apache Iceberg v2 Snapshots</h4>
+          <h4 class="subhead">Active Apache Iceberg v2 Snapshots</h4>
           <div id="snapshots-list" class="snapshots-list"></div>
-          <h4 class="subhead" data-i18n="parquetHead">Downloadable Gold Mart Parquet Snapshots</h4>
+          <h4 class="subhead">Downloadable Gold Mart Parquet Snapshots</h4>
           <div class="parquet-links">
             <a class="parquet-pill" href="./data/dim_zone.parquet" download>dim_zone.parquet</a>
             <a class="parquet-pill" href="./data/fct_aqi_hourly.parquet" download>fct_aqi_hourly.parquet</a>
@@ -283,13 +318,15 @@
       </div>
     </section>
 
-    <!-- TAB 3: PRODUCT ANALYTICS & DEBEZIUM CDC (E-COMMERCE / PRODUCT TECH) -->
+    <!-- =================================================================== -->
+    <!-- PANEL 3: PRODUCT ANALYTICS & DEBEZIUM CDC (RECRUITERS / ENGINEERS)  -->
+    <!-- =================================================================== -->
     <section id="panel-product" class="tab-panel hidden">
       <div class="section-header">
         <div>
-          <h1 data-i18n="prodTitle">Product Analytics, Retention Cohorts &amp; Debezium CDC</h1>
-          <p class="muted" data-i18n="prodDesc">
-            Real-time OLTP state captured via PostgreSQL WAL → Debezium CDC → Redpanda Stream-Table Join → dbt Product Marts.
+          <h1>Product Analytics, Retention Cohorts &amp; Debezium CDC</h1>
+          <p class="muted">
+            PostgreSQL OLTP (wal_level=logical) → Debezium CDC → Redpanda Stream-Table Join → dbt Product Marts.
           </p>
         </div>
         <span id="product-mode-badge" class="badge badge-warn mono">--</span>
@@ -297,34 +334,34 @@
 
       <div class="kpi-grid">
         <div class="card kpi-card">
-          <span class="metric-label" data-i18n="kpiUsers">Total Bot Users</span>
+          <span class="mini-label">Total Bot Users</span>
           <span class="kpi-val mono" id="kpi-prod-users">--</span>
-          <span class="muted small" data-i18n="kpiUsersSub">Tracked in OLTP app.users</span>
+          <span class="muted small">Tracked in OLTP app.users</span>
         </div>
         <div class="card kpi-card">
-          <span class="metric-label" data-i18n="kpiSubs">Active Subscriptions</span>
+          <span class="mini-label">Active Subscriptions</span>
           <span class="kpi-val mono green" id="kpi-prod-subs">--</span>
-          <span class="muted small" data-i18n="kpiSubsSub">Synced to KTable via Debezium CDC</span>
+          <span class="muted small">Synced to KTable via Debezium CDC</span>
         </div>
         <div class="card kpi-card">
-          <span class="metric-label" data-i18n="kpiActivation">Subscribe Conversion</span>
+          <span class="mini-label">Subscribe Conversion</span>
           <span class="kpi-val mono" id="kpi-prod-conv">--</span>
-          <span class="muted small" data-i18n="kpiActivationSub">bot_started → zone_subscribed</span>
+          <span class="muted small">bot_started → zone_subscribed</span>
         </div>
         <div class="card kpi-card">
-          <span class="metric-label" data-i18n="kpiPrecision">Alert Precision</span>
+          <span class="mini-label">Alert Precision</span>
           <span class="kpi-val mono green" id="kpi-prod-precision">--</span>
-          <span class="muted small" data-i18n="kpiPrecisionSub">% feedback rated Helpful</span>
+          <span class="muted small">% feedback rated Helpful</span>
         </div>
       </div>
 
       <article class="card lineage-card">
-        <h3 data-i18n="cdcArchTitle">Real-Time Debezium CDC &amp; Stream-Table Join Topology</h3>
+        <h3>Real-Time Debezium CDC &amp; Stream-Table Join Topology</h3>
         <div class="lineage-flow">
           <div class="lineage-node">
             <span class="node-tag">OLTP</span>
-            <strong>PostgreSQL (wal_level=logical)</strong>
-            <span class="small muted">users · subscriptions · feedback · events</span>
+            <strong>PostgreSQL (WAL Logical)</strong>
+            <span class="small muted">users · subscriptions · feedback</span>
           </div>
           <span class="arrow">→</span>
           <div class="lineage-node">
@@ -349,21 +386,21 @@
 
       <div class="dq-grid">
         <article class="card">
-          <h3 data-i18n="funnelTitle">Activation Funnel (mart_product_funnel)</h3>
+          <h3>Activation Funnel (mart_product_funnel)</h3>
           <div id="funnel-bars" class="funnel-bars"></div>
         </article>
 
         <article class="card">
-          <h3 data-i18n="precisionTitle">Alert Delivery &amp; Feedback Precision (mart_alert_precision)</h3>
+          <h3>Alert Delivery &amp; Feedback Precision (mart_alert_precision)</h3>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th data-i18n="colAlertType">Alert Type</th>
-                  <th data-i18n="colSent">Sent</th>
-                  <th data-i18n="colCtr">Feedback CTR</th>
-                  <th data-i18n="colHelpful">Helpful</th>
-                  <th data-i18n="colPrecision">Precision</th>
+                  <th>Alert Type</th>
+                  <th>Sent</th>
+                  <th>Feedback CTR</th>
+                  <th>Helpful</th>
+                  <th>Precision</th>
                 </tr>
               </thead>
               <tbody id="precision-tbody"></tbody>
@@ -373,13 +410,13 @@
       </div>
 
       <article class="card" style="margin-top: 16px;">
-        <h3 data-i18n="cohortTitle">Daily Signup Retention Cohort (mart_user_retention_cohort)</h3>
+        <h3>Daily Signup Retention Cohort (mart_user_retention_cohort)</h3>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th data-i18n="colCohortDate">Cohort Date</th>
-                <th data-i18n="colCohortSize">Users</th>
+                <th>Cohort Date</th>
+                <th>Users</th>
                 <th>Day 1 %</th>
                 <th>Day 3 %</th>
                 <th>Day 7 %</th>
@@ -394,8 +431,17 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>AeroPulse Global · Apache Iceberg v2 + dbt Core + DuckDB · 0-Cost Serverless Architecture</span>
-      <span>Data: Open-Meteo Air Quality &amp; Weather APIs (CC-BY 4.0)</span>
+      <span data-i18n="footerCredit">
+        Không Khí TP.HCM · Dữ liệu khí tượng &amp; không khí từ Open-Meteo (cập nhật mỗi 2 giờ)
+      </span>
+      <div class="footer-actions">
+        <button id="open-tech-btn" class="footer-tech-btn" type="button" data-i18n="footerTechBtn">
+          ⚙️ Dành cho Kỹ sư / Tuyển dụng
+        </button>
+        <a class="footer-link" href="https://github.com/QCodesDS/aeropulse-global" target="_blank" rel="noopener noreferrer">
+          GitHub ↗
+        </a>
+      </div>
     </div>
   </footer>
 

@@ -1,10 +1,47 @@
-"""Bilingual (EN / VI) Telegram message builders and inline keyboards."""
+"""Human-friendly bilingual (VI / EN) Telegram message builders & button-driven keyboards."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from ingestion.config import MONITORED_ZONES, SUB_REGIONS
+
+AQI_EMOJI = {
+    "Good": "🟢",
+    "Moderate": "🟡",
+    "Unhealthy for Sensitive Groups": "🟠",
+    "Unhealthy": "🔴",
+    "Very Unhealthy": "🟣",
+    "Hazardous": "🟤",
+}
+
+CATEGORY_VI = {
+    "Good": "Trong lành",
+    "Moderate": "Trung bình",
+    "Unhealthy for Sensitive Groups": "Hơi bụi (nhóm nhạy cảm)",
+    "Unhealthy": "Ô nhiễm",
+    "Very Unhealthy": "Rất ô nhiễm",
+    "Hazardous": "Nguy hại",
+    "Unknown": "Đang cập nhật",
+}
+
+ADVICE_VI = {
+    "Good": "Không khí trong lành — rất lý tưởng để chạy bộ, đi dạo & cho bé ra công viên.",
+    "Moderate": "Sinh hoạt bình thường; trẻ nhỏ & người nhạy cảm nên tránh vận động mạnh lâu.",
+    "Unhealthy for Sensitive Groups": "Hơi bụi — trẻ nhỏ & người dễ dị ứng nên chọn giờ sạch hơn.",
+    "Unhealthy": "Đang ô nhiễm — hạn chế chạy ngoài trời, nên đeo khẩu trang lọc bụi mịn.",
+    "Very Unhealthy": "Ô nhiễm cao — nên tập trong nhà, đóng cửa sổ & bật máy lọc không khí.",
+    "Hazardous": "Cảnh báo nguy hại: hạn chế tối đa ra ngoài hôm nay.",
+}
+
+ADVICE_EN = {
+    "Good": "Clean, fresh air — ideal for running and outdoor family time.",
+    "Moderate": "Acceptable air quality for most people; pick a clean hour for intense runs.",
+    "Unhealthy for Sensitive Groups": "Slightly dusty — kids & sensitive runners should go light.",
+    "Unhealthy": "Polluted — limit prolonged outdoor workouts and wear a PM2.5 mask.",
+    "Very Unhealthy": "Heavy pollution — exercise indoors with air filtration.",
+    "Hazardous": "Health warning: stay indoors and avoid outdoor physical exertion.",
+}
 
 AREA_LABELS_VI = {
     "Central": "🏙️ Trung tâm (7)",
@@ -24,31 +61,13 @@ AREA_LABELS_EN = {
     "Suburban": "🌿 Suburban (3)",
 }
 
-AQI_EMOJI = {
-    "Good": "🟢",
-    "Moderate": "🟡",
-    "Unhealthy for Sensitive Groups": "🟠",
-    "Unhealthy": "🔴",
-    "Very Unhealthy": "🟣",
-    "Hazardous": "🟤",
-}
-
-ADVICE_VI = {
-    "Good": "Không khí trong lành — lý tưởng để chạy bộ & ra ngoài.",
-    "Moderate": "Chấp nhận được — có thể tập luyện bình thường.",
-    "Unhealthy for Sensitive Groups": "Nhóm nhạy cảm & trẻ nhỏ nên chọn khung giờ sạch hơn.",
-    "Unhealthy": "Hạn chế vận động mạnh ngoài trời; nên đeo khẩu trang PM2.5.",
-    "Very Unhealthy": "Tránh chạy bộ ngoài trời; đóng cửa sổ & bật lọc không khí.",
-    "Hazardous": "Cảnh báo nguy hại: ở trong nhà, tránh hoạt động ngoài trời.",
-}
-
-ADVICE_EN = {
-    "Good": "Clean air — ideal for running and outdoor activities.",
-    "Moderate": "Acceptable air quality for most people.",
-    "Unhealthy for Sensitive Groups": "Sensitive runners & kids should pick a cleaner window.",
-    "Unhealthy": "Limit prolonged outdoor exertion; wear a PM2.5 mask.",
-    "Very Unhealthy": "Avoid outdoor workouts; stay indoors with air filtration.",
-    "Hazardous": "Health warning: stay indoors and avoid all outdoor exertion.",
+AREA_NAME_VI = {
+    "Central": "Khu Trung tâm",
+    "East": "Khu Đông",
+    "South": "Khu Nam",
+    "West": "Khu Tây",
+    "North": "Khu Bắc",
+    "Suburban": "Ngoại thành",
 }
 
 
@@ -59,6 +78,54 @@ def language_keyboard() -> dict[str, Any]:
                 {"text": "🇻🇳 Tiếng Việt", "callback_data": "lang:vi"},
                 {"text": "🇬🇧 English", "callback_data": "lang:en"},
             ]
+        ]
+    }
+
+
+def main_menu_keyboard(lang: str = "vi") -> dict[str, Any]:
+    """Quick 1-tap buttons so everyday users never need to type slash commands."""
+    if lang == "vi":
+        return {
+            "inline_keyboard": [
+                [
+                    {"text": "🌬️ Xem không khí ngay", "callback_data": "act:now"},
+                    {"text": "📍 Đổi quận/huyện", "callback_data": "act:areas"},
+                ],
+                [
+                    {"text": "🔔 Cài mức nhắc nhở", "callback_data": "act:threshold"},
+                    {"text": "⏸️ Tạm tắt nhắc", "callback_data": "act:stop"},
+                ],
+            ]
+        }
+    return {
+        "inline_keyboard": [
+            [
+                {"text": "🌬️ Check Air Now", "callback_data": "act:now"},
+                {"text": "📍 Change District", "callback_data": "act:areas"},
+            ],
+            [
+                {"text": "🔔 Alert Sensitivity", "callback_data": "act:threshold"},
+                {"text": "⏸️ Pause Alerts", "callback_data": "act:stop"},
+            ],
+        ]
+    }
+
+
+def threshold_preset_keyboard(lang: str = "vi") -> dict[str, Any]:
+    """3 plain-language health presets replacing cryptic numeric PM2.5 thresholds."""
+    if lang == "vi":
+        return {
+            "inline_keyboard": [
+                [{"text": "👶 Trẻ nhỏ / Dễ dị ứng (nhắc sớm >25)", "callback_data": "thr:25"}],
+                [{"text": "🏃 Chạy bộ / Phổ thông (khuyên dùng >35)", "callback_data": "thr:35"}],
+                [{"text": "😷 Chỉ nhắc khi ô nhiễm nặng (>55)", "callback_data": "thr:55"}],
+            ]
+        }
+    return {
+        "inline_keyboard": [
+            [{"text": "👶 Kids / Sensitive (early alert >25)", "callback_data": "thr:25"}],
+            [{"text": "🏃 Runners / Everyday (recommended >35)", "callback_data": "thr:35"}],
+            [{"text": "😷 Heavy pollution only (>55)", "callback_data": "thr:55"}],
         ]
     }
 
@@ -102,9 +169,12 @@ def feedback_keyboard(delivery_id: int, lang: str = "vi") -> dict[str, Any]:
         return {
             "inline_keyboard": [
                 [
-                    {"text": "👍 Hữu ích", "callback_data": f"fb:{delivery_id}:helpful"},
-                    {"text": "⚠️ Chưa chuẩn", "callback_data": f"fb:{delivery_id}:inaccurate"},
-                    {"text": "⏰ Trễ", "callback_data": f"fb:{delivery_id}:too_late"},
+                    {"text": "👍 Rất hữu ích", "callback_data": f"fb:{delivery_id}:helpful"},
+                    {
+                        "text": "🤔 Chưa sát thực tế",
+                        "callback_data": f"fb:{delivery_id}:inaccurate",
+                    },
+                    {"text": "⏰ Báo hơi trễ", "callback_data": f"fb:{delivery_id}:too_late"},
                 ]
             ]
         }
@@ -112,7 +182,7 @@ def feedback_keyboard(delivery_id: int, lang: str = "vi") -> dict[str, Any]:
         "inline_keyboard": [
             [
                 {"text": "👍 Helpful", "callback_data": f"fb:{delivery_id}:helpful"},
-                {"text": "⚠️ Inaccurate", "callback_data": f"fb:{delivery_id}:inaccurate"},
+                {"text": "🤔 Inaccurate", "callback_data": f"fb:{delivery_id}:inaccurate"},
                 {"text": "⏰ Too late", "callback_data": f"fb:{delivery_id}:too_late"},
             ]
         ]
@@ -122,22 +192,18 @@ def feedback_keyboard(delivery_id: int, lang: str = "vi") -> dict[str, Any]:
 def format_welcome(lang: str, dashboard_url: str) -> str:
     if lang == "vi":
         return (
-            "🌬️ <b>Chào mừng đến với AeroPulse TP.HCM!</b>\n"
-            "Bot cảnh báo bụi mịn <b>PM2.5</b> cho trọn bộ <b>22 quận/huyện TP.HCM</b> & gợi ý "
-            "<b>khung giờ chạy bộ sạch nhất</b> mỗi ngày.\n\n"
-            "• Chọn khu vực bên dưới để đăng ký nhận cảnh báo theo quận.\n"
-            "• Gõ /now để xem chỉ số live ngay lập tức.\n"
-            "• Gõ /threshold 35 để đổi ngưỡng cảnh báo PM2.5.\n"
-            f"• Web Dashboard: {dashboard_url}"
+            "🌬️ <b>Chào mừng bạn đến với Không Khí TP.HCM!</b>\n"
+            "Mình giúp bạn theo dõi <b>bụi mịn theo từng quận/huyện TP.HCM</b>, gợi ý "
+            "<b>giờ đẹp nhất để chạy bộ hoặc cho bé ra ngoài</b>, và nhắc tự động khi bụi tăng.\n\n"
+            "👇 Chạm chọn <b>khu vực bạn đang sống</b> bên dưới để bắt đầu nhé!\n"
+            f"🌐 Xem biểu đồ chi tiết: {dashboard_url}"
         )
     return (
         "🌬️ <b>Welcome to AeroPulse Ho Chi Minh City!</b>\n"
-        "Hyper-local <b>PM2.5</b> spike alerts &amp; <b>cleanest running window</b> advisor "
-        "covering all <b>22 districts of Ho Chi Minh City</b>.\n\n"
-        "• Pick an HCMC area below to choose your district.\n"
-        "• Send /now for live metrics &amp; top outdoor hours.\n"
-        "• Send /threshold 35 to customize your PM2.5 alert trigger.\n"
-        f"• Live Dashboard: {dashboard_url}"
+        "Get instant <b>fine-dust updates for all 22 HCMC districts</b>, top outdoor hours "
+        "for running or family time, and automatic spike alerts.\n\n"
+        "👇 Tap <b>your area</b> below to get started!\n"
+        f"🌐 Live Dashboard: {dashboard_url}"
     )
 
 
@@ -150,7 +216,6 @@ def format_live_zone_report(
 ) -> str:
     cat = snapshot.get("aqi_category", "Unknown")
     emoji = AQI_EMOJI.get(cat, "⚪")
-    city = "TP.HCM" if lang == "vi" else snapshot.get("city", "Ho Chi Minh City")
     district = (
         snapshot.get("district_vi") or snapshot.get("district", "")
         if lang == "vi"
@@ -158,59 +223,59 @@ def format_live_zone_report(
     )
     pm25 = snapshot.get("pm25", "-")
     us_aqi = snapshot.get("us_aqi", "-")
-    rolling = snapshot.get("pm25_rolling_24h_avg", "-")
     temp = snapshot.get("temperature_c", "-")
-    hum = snapshot.get("relative_humidity_pct", "-")
-    score = snapshot.get("running_score", "-")
+    rain_mm = float(snapshot.get("precipitation_mm") or 0.0)
 
-    recommended = [w for w in windows if w.get("window_type") == "RECOMMENDED"][:3]
+    recommended = [w for w in windows if w.get("window_type") == "RECOMMENDED"][:2]
     avoid = next((w for w in windows if w.get("window_type") == "AVOID_PEAK"), None)
 
     if lang == "vi":
-        title = header or f"{emoji} <b>{city} — {district}</b>"
+        cat_vi = CATEGORY_VI.get(cat, cat)
+        rain_txt = f"Có mưa ({rain_mm:.1f}mm)" if rain_mm > 0.2 else "Khô ráo"
+        title = header or f"{emoji} <b>TP.HCM — {district}</b>"
         advice = ADVICE_VI.get(cat, "")
         lines = [
             title,
-            f"• PM2.5: <b>{pm25} µg/m³</b> (TB 24h: {rolling}) | US AQI: <b>{us_aqi}</b> ({cat})",
-            f"• Thời tiết: {temp}°C · Độ ẩm {hum}% · Điểm chạy bộ: <b>{score}/100</b>",
-            f"• Khuyến nghị: {advice}",
+            f"• Không khí: <b>{cat_vi}</b> (Bụi mịn PM2.5: <b>{pm25}</b> · AQI {us_aqi})",
+            f"• Thời tiết: {temp}°C · {rain_txt}",
+            f"👉 <i>{advice}</i>",
         ]
         if recommended:
-            lines.append("\n🏃 <b>Khung giờ sạch nhất 24h tới:</b>")
+            lines.append("\n🏃 <b>Giờ đẹp nhất để ra ngoài / chạy bộ (24h tới):</b>")
             for idx, w in enumerate(recommended, start=1):
+                w_cat = CATEGORY_VI.get(w.get("aqi_category", ""), "")
                 lines.append(
-                    f"  {idx}. <code>{w['local_window_label']}</code> — "
-                    f"PM2.5 {w['pm25']} · {w['temperature_c']}°C · "
-                    f"Điểm <b>{w['running_score']}/100</b>"
+                    f"  {idx}. <b>{w['local_window_label']}</b> — "
+                    f"{w_cat} (PM2.5 {w['pm25']}) · {w['temperature_c']}°C"
                 )
         if avoid:
             lines.append(
-                f"\n⚠️ <b>Giờ nên tránh:</b> <code>{avoid['local_window_label']}</code> "
-                f"(PM2.5 {avoid['pm25']} µg/m³, AQI {avoid['us_aqi']})"
+                f"\n⚠️ <b>Bụi cao nhất:</b> {avoid['local_window_label']} "
+                f"(PM2.5 {avoid['pm25']}) — Nên hạn chế ra ngoài."
             )
-        lines.append(f"\n📊 Dashboard: {dashboard_url}")
+        lines.append(f"\n🌐 Xem đầy đủ 22 quận: {dashboard_url}")
         return "\n".join(lines)
 
-    title = header or f"{emoji} <b>{city} — {district}</b>"
+    rain_txt = f"Rain ({rain_mm:.1f}mm)" if rain_mm > 0.2 else "Dry"
+    title = header or f"{emoji} <b>Ho Chi Minh City — {district}</b>"
     advice = ADVICE_EN.get(cat, "")
     lines = [
         title,
-        f"• PM2.5: <b>{pm25} µg/m³</b> (24h avg: {rolling}) | US AQI: <b>{us_aqi}</b> ({cat})",
-        f"• Weather: {temp}°C · Humidity {hum}% · Outdoor Score: <b>{score}/100</b>",
-        f"• Advice: {advice}",
+        f"• Air quality: <b>{cat}</b> (PM2.5: <b>{pm25}</b> · AQI {us_aqi})",
+        f"• Weather: {temp}°C · {rain_txt}",
+        f"👉 <i>{advice}</i>",
     ]
     if recommended:
-        lines.append("\n🏃 <b>Cleanest outdoor windows (next 24h):</b>")
+        lines.append("\n🏃 <b>Cleanest outdoor hours (next 24h):</b>")
         for idx, w in enumerate(recommended, start=1):
             lines.append(
-                f"  {idx}. <code>{w['local_window_label']}</code> — "
-                f"PM2.5 {w['pm25']} · {w['temperature_c']}°C · "
-                f"Score <b>{w['running_score']}/100</b>"
+                f"  {idx}. <b>{w['local_window_label']}</b> — "
+                f"PM2.5 {w['pm25']} · {w['temperature_c']}°C"
             )
     if avoid:
         lines.append(
-            f"\n⚠️ <b>Peak hour to avoid:</b> <code>{avoid['local_window_label']}</code> "
-            f"(PM2.5 {avoid['pm25']} µg/m³, AQI {avoid['us_aqi']})"
+            f"\n⚠️ <b>Highest dust:</b> {avoid['local_window_label']} "
+            f"(PM2.5 {avoid['pm25']}) — Best to limit outdoor workouts."
         )
-    lines.append(f"\n📊 Live Dashboard: {dashboard_url}")
+    lines.append(f"\n🌐 Full 22-district dashboard: {dashboard_url}")
     return "\n".join(lines)

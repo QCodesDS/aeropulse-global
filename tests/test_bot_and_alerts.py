@@ -137,32 +137,51 @@ def test_full_telegram_user_lifecycle_and_events(tmp_path: Path) -> None:
     assert len(subs) == 1
     assert subs[0].pm25_threshold == 35.0
 
-    # 4. Customize PM2.5 threshold
+    # 4. Customize PM2.5 threshold via 1-tap health preset button (Kids / Sensitive = 25)
     action = handle_update(
-        {"message": {"from": {"id": 101, "username": "runner_hcmc"}, "text": "/threshold 25"}},
+        {
+            "callback_query": {
+                "id": "cb_thr",
+                "from": {"id": 101, "username": "runner_hcmc"},
+                "data": "thr:25",
+            }
+        },
         repo,
         gold,
         _send,
         _ack,
     )
-    assert action == "threshold_updated"
+    assert action == "threshold_preset:25"
     assert repo.list_active_subscriptions(user_id=101)[0].pm25_threshold == 25.0
 
-    # 5. Request live /now report
+    # 5. Request live report via 1-tap button (natural Vietnamese category & no raw IT jargon)
     action = handle_update(
-        {"message": {"from": {"id": 101, "username": "runner_hcmc"}, "text": "/now"}},
+        {
+            "callback_query": {
+                "id": "cb_now",
+                "from": {"id": 101, "username": "runner_hcmc"},
+                "data": "act:now",
+            }
+        },
         repo,
         gold,
         _send,
         _ack,
     )
     assert action == "now_sent"
-    assert "68.5 µg/m³" in sent[-1][1]
+    assert "68.5" in sent[-1][1]
+    assert "Ô nhiễm" in sent[-1][1]
     assert "06:00 - 07:00" in sent[-1][1]
 
-    # 6. Pause alerts with /stop
+    # 6. Pause alerts via 1-tap button
     action = handle_update(
-        {"message": {"from": {"id": 101, "username": "runner_hn"}, "text": "/stop"}},
+        {
+            "callback_query": {
+                "id": "cb_stop",
+                "from": {"id": 101, "username": "runner_hcmc"},
+                "data": "act:stop",
+            }
+        },
         repo,
         gold,
         _send,

@@ -20,10 +20,13 @@ import structlog
 
 from bot.gold_reader import get_zone_running_windows, get_zone_snapshot, load_gold_payload
 from bot.messages import (
+    AREA_NAME_VI,
     area_selection_keyboard,
     format_live_zone_report,
     format_welcome,
     language_keyboard,
+    main_menu_keyboard,
+    threshold_preset_keyboard,
     zone_selection_keyboard,
 )
 from bot.repository import OLTPRepository
@@ -85,10 +88,11 @@ def handle_update(
 
             if answer_callback:
                 answer_callback(cb_id, area)
+            area_display = AREA_NAME_VI.get(area, area) if user.language_code == "vi" else area
             prompt = (
-                f"📍 Chọn quận/huyện thuộc khu vực <b>{area}</b>:"
+                f"📍 Chọn quận/huyện thuộc <b>{area_display}</b>:"
                 if user.language_code == "vi"
-                else f"📍 Choose a district in <b>{area}</b> HCMC:"
+                else f"📍 Choose a district in <b>{area_display}</b> HCMC:"
             )
             send_message(
                 user_id,
@@ -96,6 +100,94 @@ def handle_update(
                 zone_selection_keyboard(user.language_code, sub_region=area),
             )
             return f"area_selected:{area}"
+
+        if data.startswith("act:"):
+            act = data.split(":", 1)[1]
+            if answer_callback:
+                answer_callback(cb_id, None)
+            if act == "areas":
+                prompt = (
+                    "📍 Chọn khu vực bạn đang sống tại TP.HCM:"
+                    if user.language_code == "vi"
+                    else "📍 Pick your area in Ho Chi Minh City:"
+                )
+                send_message(user_id, prompt, area_selection_keyboard(user.language_code))
+                return "action_areas"
+            if act == "threshold":
+                prompt = (
+                    "🔔 Bạn muốn nhận nhắc nhở bụi mịn ở mức nào?\n"
+                    "<i>(Chạm 1 trong 3 mức phù hợp nhất với gia đình bạn)</i>"
+                    if user.language_code == "vi"
+                    else "🔔 Choose how early you want dust alerts:"
+                )
+                send_message(user_id, prompt, threshold_preset_keyboard(user.language_code))
+                return "action_threshold_menu"
+            if act == "stop":
+                count = repo.deactivate_user_subscriptions(user_id)
+                repo.log_event(user_id, "unsubscribed", metadata={"deactivated": count})
+                bye = (
+                    "⏸️ Đã tạm tắt nhắc nhở tự động. Khi nào cần bật lại cứ chạm nút bên dưới nhé!"
+                    if user.language_code == "vi"
+                    else "⏸️ Automatic alerts paused. Tap below anytime to turn them back on!"
+                )
+                send_message(user_id, bye, main_menu_keyboard(user.language_code))
+                return "stopped"
+            if act == "now":
+                subs = repo.list_active_subscriptions(user_id=user_id)
+                if not subs:
+                    msg = (
+                        "Bạn chưa chọn quận nào — chọn khu vực bên dưới để xem ngay nhé!"
+                        if user.language_code == "vi"
+                        else "No district selected yet — pick an HCMC area below!"
+                    )
+                    send_message(user_id, msg, area_selection_keyboard(user.language_code))
+                    return "now_no_sub"
+                for sub in subs[:3]:
+                    snapshot = get_zone_snapshot(gold_payload, sub.zone_id)
+                    windows = get_zone_running_windows(gold_payload, sub.zone_id)
+                    if snapshot:
+                        send_message(
+                            user_id,
+                            format_live_zone_report(
+                                snapshot=snapshot,
+                                windows=windows,
+                                lang=user.language_code,
+                                dashboard_url=dashboard_url,
+                            ),
+                            main_menu_keyboard(user.language_code),
+                        )
+                repo.log_event(user_id, "checked_now", zone_id=subs[0].zone_id)
+                return "now_sent"
+
+        if data.startswith("thr:"):
+            preset_val = float(data.split(":", 1)[1])
+            updated = repo.update_user_threshold(user_id, preset_val)
+            repo.log_event(
+                user_id,
+                "threshold_updated",
+                metadata={"pm25_threshold": preset_val, "updated_rows": updated},
+            )
+            preset_name = (
+                {25.0: "Trẻ nhỏ / Dễ dị ứng", 35.0: "Chạy bộ / Phổ thông", 55.0: "Chỉ báo bụi nặng"}
+                .get(preset_val, f"{preset_val}")
+                if user.language_code == "vi"
+                else {25.0: "Kids / Sensitive", 35.0: "Everyday / Runners", 55.0: "Heavy Dust Only"}
+                .get(preset_val, f"{preset_val}")
+            )
+            if answer_callback:
+                answer_callback(cb_id, f"Đã lưu: {preset_name}")
+            if user.language_code == "vi":
+                confirm = (
+                    f"✅ Đã lưu mức nhắc: <b>{preset_name}</b> "
+                    f"(nhắc khi PM2.5 vượt {preset_val:.0f})."
+                )
+            else:
+                confirm = (
+                    f"✅ Saved sensitivity: <b>{preset_name}</b> "
+                    f"(PM2.5 &gt; {preset_val:.0f})."
+                )
+            send_message(user_id, confirm, main_menu_keyboard(user.language_code))
+            return f"threshold_preset:{int(preset_val)}"
 
         if data.startswith("sub:"):
             zone_id = data.split(":", 1)[1]
@@ -127,11 +219,11 @@ def handle_update(
             windows = get_zone_running_windows(gold_payload, zone.zone_id)
             if snapshot:
                 header = (
-                    f"✅ <b>Đã bật cảnh báo: TP.HCM — {d_label}</b> "
-                    "(Ngưỡng PM2.5: 35 µg/m³, bản tin sáng 06:00)"
+                    f"✅ <b>Đã bật nhắc nhở cho {d_label}</b>\n"
+                    "<i>(Bản tin sáng 06:00 &amp; báo khi bụi mịn vượt mức phổ thông)</i>"
                     if user.language_code == "vi"
-                    else f"✅ <b>Subscribed: Ho Chi Minh City — {d_label}</b> "
-                    "(PM2.5 alert: 35 µg/m³, morning digest: 06:00)"
+                    else f"✅ <b>Alerts enabled for {d_label}</b>\n"
+                    "<i>(06:00 morning digest &amp; fine-dust spike alerts)</i>"
                 )
                 send_message(
                     user_id,
@@ -142,7 +234,7 @@ def handle_update(
                         dashboard_url=dashboard_url,
                         header=header,
                     ),
-                    None,
+                    main_menu_keyboard(user.language_code),
                 )
             return f"subscribed:{zone.zone_id}"
 
@@ -229,7 +321,7 @@ def handle_update(
                         lang=user.language_code,
                         dashboard_url=dashboard_url,
                     ),
-                    None,
+                    main_menu_keyboard(user.language_code),
                 )
         repo.log_event(user_id, "checked_now", zone_id=subs[0].zone_id)
         return "now_sent"
@@ -237,11 +329,11 @@ def handle_update(
     if cmd == "/threshold":
         if len(parts) < 2:
             hint = (
-                "Cú pháp: <code>/threshold 35</code> (ngưỡng PM2.5 từ 5 đến 300 µg/m³)."
+                "🔔 Chọn nhanh mức nhắc nhở phù hợp với bạn bên dưới:"
                 if user.language_code == "vi"
-                else "Usage: <code>/threshold 35</code> (PM2.5 trigger between 5 and 300 µg/m³)."
+                else "🔔 Choose your alert sensitivity below:"
             )
-            send_message(user_id, hint, None)
+            send_message(user_id, hint, threshold_preset_keyboard(user.language_code))
             return "threshold_help"
         try:
             new_threshold = float(parts[1])
@@ -282,15 +374,11 @@ def handle_update(
         return "stopped"
 
     help_text = (
-        "Lệnh hỗ trợ:\n• /start — Chọn ngôn ngữ\n• /subscribe — Chọn quận\n"
-        "• /now — Xem không khí & giờ chạy bộ live\n• /threshold 35 — Đổi ngưỡng PM2.5\n"
-        "• /stop — Tạm dừng cảnh báo"
+        "🌬️ Bạn chỉ cần chạm vào các nút bên dưới để xem không khí hoặc đổi cài đặt nhé:"
         if user.language_code == "vi"
-        else "Commands:\n• /start — Language\n• /subscribe — Pick zone\n"
-        "• /now — Live AQI & running windows\n• /threshold 35 — Set PM2.5 alert\n"
-        "• /stop — Pause alerts"
+        else "🌬️ Tap any button below to check live air quality or update your settings:"
     )
-    send_message(user_id, help_text, None)
+    send_message(user_id, help_text, main_menu_keyboard(user.language_code))
     return "help"
 
 

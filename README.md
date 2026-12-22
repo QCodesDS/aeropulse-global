@@ -3,8 +3,11 @@
 [![CI — Python, dbt & Terraform](https://github.com/QCodesDS/aeropulse-global/actions/workflows/ci.yml/badge.svg)](https://github.com/QCodesDS/aeropulse-global/actions/workflows/ci.yml)
 [![Deploy Live Dashboard](https://github.com/QCodesDS/aeropulse-global/actions/workflows/deploy-dashboard.yml/badge.svg)](https://github.com/QCodesDS/aeropulse-global/actions/workflows/deploy-dashboard.yml)
 
-🌐 **Live Public Dashboard (EN / VI · Auto-refreshed every 2h · 0 USD/month):**  
+🌐 **Live Web App for Everyday HCMC Users (Light Mode · 22 Districts · VI/EN · 0 USD/mo):**  
 👉 **https://qcodesds.github.io/aeropulse-global/**
+
+🛠️ **Recruiter & Data Engineering Inspector View (Data Quality, Iceberg, Quarantine, Product Analytics & Debezium CDC):**  
+👉 **https://qcodesds.github.io/aeropulse-global/?view=tech**
 
 **AeroPulse HCMC** (`aeropulse-global`) is a production-grade, **0-cost Dual-Mode Data Engineering Lakehouse** built for runners, parents, and commuters across **all 22 administrative districts of Ho Chi Minh City** (*16 Urban Districts + Thu Duc City + 5 Suburban Counties*, fetched in just **2 Open-Meteo Multi-Coordinate Batch HTTP calls**).
 

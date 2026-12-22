@@ -1,12 +1,140 @@
+const AREA_VI = {
+  Central: "Khu Trung tâm",
+  East: "Khu Đông",
+  South: "Khu Nam",
+  West: "Khu Tây",
+  North: "Khu Bắc",
+  Suburban: "Ngoại thành",
+};
+
+const AREA_EN = {
+  Central: "Central HCMC",
+  East: "East HCMC",
+  South: "South HCMC",
+  West: "West HCMC",
+  North: "North HCMC",
+  Suburban: "Suburban HCMC",
+};
+
+const CATEGORY_VI = {
+  Good: "Trong lành",
+  Moderate: "Trung bình",
+  "Unhealthy for Sensitive Groups": "Hơi bụi (nhóm nhạy cảm)",
+  Unhealthy: "Ô nhiễm",
+  "Very Unhealthy": "Rất ô nhiễm",
+  Hazardous: "Nguy hại",
+  Unknown: "Đang cập nhật",
+};
+
 const I18N = {
-  en: {
-    subtitle: "Ho Chi Minh City · All 22 Districts Lakehouse",
-    tabLive: "Live Air & Running Advisor",
-    tabDq: "Data Quality & Lakehouse Monitor",
+  vi: {
+    brandName: "Không Khí TP.HCM",
+    brandTag: "Theo dõi bụi mịn 22 Quận/Huyện · AeroPulse",
+    tabLive: "Giao diện Người dùng",
+    tabDq: "Data Quality & Lakehouse",
     tabProduct: "Product Analytics & CDC",
-    heroTitle: "Ho Chi Minh City Air Quality — All 22 Districts",
-    heroDesc:
-      "Live hourly PM2.5, US AQI, and 24-hour running suitability scores across all 16 districts, Thu Duc City & 5 counties.",
+    closeTech: "✕ Đóng góc kỹ sư",
+    yourDistrictLabel: "📍 Khu vực của bạn:",
+    compareAllLink: "So sánh cả 22 Quận/Huyện ↓",
+    aqiShort: "Chỉ số AQI",
+    actionMaskTitle: "Khẩu trang",
+    actionSportTitle: "Thể thao & Trẻ nhỏ",
+    actionWeatherTitle: "Thời tiết hiện tại",
+    pm25Label: "Bụi mịn PM2.5",
+    whoHint: "Mức an toàn WHO: dưới 15",
+    outdoorScoreLabel: "Ra ngoài / Thể thao",
+    humidityWindLabel: "Độ ẩm & Gió",
+    windowsTitle: "Khung giờ sạch nhất 24h tới",
+    windowsSub: "Gợi ý theo dự báo bụi mịn, nhiệt độ và lượng mưa (05:00 – 21:00).",
+    chartSub:
+      "Nét liền là thực tế đã đo · Nét đứt là dự báo sắp tới · Đường chấm xanh là ngưỡng an toàn WHO (15).",
+    metricPm25: "Bụi mịn PM2.5",
+    metricAqi: "Chỉ số AQI",
+    metricScore: "Điểm thể thao",
+    allDistrictsTitle: "So sánh nhanh 22 Quận / Huyện TP.HCM",
+    allDistrictsSub:
+      "Chạm vào quận/huyện bạn sống để xem chi tiết & tự lưu cho lần mở tiếp theo.",
+    filterAll: "Tất cả (22)",
+    filterCentral: "Trung tâm (7)",
+    filterEast: "Khu Đông (1)",
+    filterSouth: "Khu Nam (3)",
+    filterWest: "Khu Tây (5)",
+    filterNorth: "Khu Bắc (3)",
+    filterSuburban: "Ngoại thành (3)",
+    searchPlaceholder: "Tìm nhanh (vd: Quận 7, Thủ Đức, Gò Vấp, Cần Giờ)...",
+    cleanestLabel: "Sạch nhất:",
+    highestLabel: "Bụi cao nhất:",
+    cityAvgLabel: "TB TP.HCM:",
+    updatedAt: "Cập nhật lúc",
+    measuredAt: "Đo lúc",
+    today: "hôm nay",
+    tomorrow: "sáng mai",
+    tomorrowShort: "mai",
+    avoidPrefix: "Bụi cao nhất vào",
+    avoidSuffix: "— Nên hạn chế vận động mạnh ngoài trời.",
+    dryWeather: "Khô ráo",
+    rainWeather: "Có mưa",
+    footerCredit: "Không Khí TP.HCM · Dữ liệu khí tượng & không khí từ Open-Meteo (cập nhật mỗi 2 giờ)",
+    footerTechBtn: "⚙️ Dành cho Kỹ sư / Tuyển dụng",
+    noQuarantine: "0 bản ghi lỗi trong snapshot hiện tại — dữ liệu sạch.",
+    advice: {
+      Good: "Không khí trong lành, dễ chịu. Rất lý tưởng để chạy bộ, đi dạo và cho trẻ nhỏ vui chơi ngoài trời.",
+      Moderate:
+        "Chất lượng không khí ở mức chấp nhận được. Người bình thường sinh hoạt thoải mái; người có bệnh hô hấp nên theo dõi thêm.",
+      "Unhealthy for Sensitive Groups":
+        "Không khí hơi bụi. Trẻ nhỏ, người lớn tuổi và người dễ dị ứng nên rút ngắn thời gian vận động mạnh ngoài trời.",
+      Unhealthy:
+        "Không khí đang ô nhiễm. Hạn chế tập thể dục cường độ cao ngoài trời và nên đeo khẩu trang lọc bụi mịn khi ra đường.",
+      "Very Unhealthy":
+        "Ô nhiễm mức cao. Nên tập thể dục trong nhà, đóng kín cửa sổ và bật máy lọc không khí nếu có.",
+      Hazardous: "Cảnh báo nguy hại cho sức khỏe. Hạn chế tối đa việc ra ngoài.",
+      Unknown: "Đang cập nhật dữ liệu không khí.",
+    },
+    maskAdvice: {
+      Good: "Không bắt buộc — hít thở thoải mái",
+      Moderate: "Nên đeo khi đi xe máy giờ cao điểm",
+      "Unhealthy for Sensitive Groups": "Trẻ nhỏ & người nhạy cảm nên đeo khẩu trang lọc bụi",
+      Unhealthy: "Nên đeo khẩu trang chống bụi mịn (N95 / KF94)",
+      "Very Unhealthy": "Bắt buộc đeo khẩu trang lọc bụi mịn khi ra ngoài",
+      Hazardous: "Ở trong nhà; dùng khẩu trang N95 nếu bắt buộc di chuyển",
+      Unknown: "--",
+    },
+    sportAdvice: {
+      Good: "Chạy bộ & cho bé ra công viên thoải mái",
+      Moderate: "Chạy bộ bình thường; ưu tiên khung giờ sạch bên cạnh",
+      "Unhealthy for Sensitive Groups": "Nên tập nhẹ; tránh tập lâu vào giờ cao điểm bụi",
+      Unhealthy: "Nên chuyển sang tập trong nhà hôm nay",
+      "Very Unhealthy": "Không nên tập thể dục ngoài trời",
+      Hazardous: "Tránh hoàn toàn hoạt động ngoài trời",
+      Unknown: "--",
+    },
+  },
+  en: {
+    brandName: "AeroPulse HCMC",
+    brandTag: "Ho Chi Minh City · All 22 Districts Air & Health",
+    tabLive: "User View",
+    tabDq: "Data Quality & Lakehouse",
+    tabProduct: "Product Analytics & CDC",
+    closeTech: "✕ Exit Engineering View",
+    yourDistrictLabel: "📍 Your district:",
+    compareAllLink: "Compare all 22 Districts ↓",
+    aqiShort: "US AQI",
+    actionMaskTitle: "Mask Guidance",
+    actionSportTitle: "Exercise & Kids",
+    actionWeatherTitle: "Current Weather",
+    pm25Label: "Fine Dust PM2.5",
+    whoHint: "WHO safe limit: under 15",
+    outdoorScoreLabel: "Outdoor Comfort",
+    humidityWindLabel: "Humidity & Wind",
+    windowsTitle: "Cleanest Outdoor Hours (Next 24h)",
+    windowsSub: "Ranked by forecast fine dust, temperature, and rain (05:00 – 21:00).",
+    chartSub:
+      "Solid line = measured · Dashed line = forecast · Green dotted line = WHO safe guideline (15).",
+    metricPm25: "Fine Dust PM2.5",
+    metricAqi: "US AQI",
+    metricScore: "Outdoor Score",
+    allDistrictsTitle: "Compare All 22 Ho Chi Minh City Districts",
+    allDistrictsSub: "Tap any district to view details and remember it for your next visit.",
     filterAll: "All (22)",
     filterCentral: "Central (7)",
     filterEast: "East · Thu Duc (1)",
@@ -15,348 +143,335 @@ const I18N = {
     filterNorth: "North (3)",
     filterSuburban: "Suburban (3)",
     searchPlaceholder: "Search district (e.g. District 7, Thu Duc, Can Gio)...",
-    cleanestLabel: "Cleanest now:",
-    highestLabel: "Highest PM2.5:",
+    cleanestLabel: "Cleanest:",
+    highestLabel: "Highest dust:",
     cityAvgLabel: "HCMC avg:",
-    rolling24h: "24h Avg PM2.5",
-    runningScore: "Outdoor Score",
-    temperature: "Temperature",
-    humidityWind: "Humidity / Wind",
-    windowsTitle: "Best Running & Outdoor Windows (Next 24h)",
-    windowsSub:
-      "Ranked from dbt Gold mart mart_best_running_windows (05:00–21:00 local time).",
-    chartSub:
-      "Solid line = observed telemetry · Dashed line = forecast · Red dotted line = WHO 24h PM2.5 guideline (15 µg/m³).",
-    metricScore: "Score",
-    dqTitle: "Data Quality, Quarantine & Iceberg Lakehouse Monitor",
-    dqDesc:
-      "Live observability across Bronze, Silver, Quarantine, and dbt Gold layers (zero-cost FinOps serving).",
-    kpiPassRate: "Data Quality Pass Rate",
-    kpiPassSub: "Pydantic Contracts + Spatial Cross-Check",
-    kpiSilver: "Clean Silver Records",
-    kpiSilverSub: "Idempotently deduplicated in Iceberg v2",
-    kpiQuarantine: "Quarantined Anomalies",
-    kpiQuarantineSub: "Isolated faulty sensor records (DLQ)",
-    kpiScd: "SCD Type 2 Zone Versions",
-    kpiScdSub: "Tracked via dbt snapshot (snap_dim_zone)",
-    lineageTitle: "End-to-End Medallion & Governance Lineage",
-    slaTableTitle: "Per-Zone Freshness & Quality SLA (mart_zone_quality_sla)",
-    colZone: "Zone",
-    colClean: "Clean",
-    colQuar: "Quarantined",
-    colPass: "Pass %",
-    colTier: "Tier",
-    colSla: "SLA",
-    quarantineTitle: "Quarantine Failure Reasons & Iceberg Snapshots",
-    snapshotsHead: "Active Apache Iceberg v2 Snapshots",
-    parquetHead: "Downloadable Gold Mart Parquet Snapshots",
-    updatedPrefix: "Synced UTC:",
-    avoidPrefix: "Avoid peak pollution:",
-    noQuarantine: "0 anomalies quarantined in current snapshot — all sensors healthy.",
-    observedAt: "Observed local time:",
-    prodTitle: "Product Analytics, Retention Cohorts & Debezium CDC",
-    prodDesc:
-      "Real-time OLTP state captured via PostgreSQL WAL → Debezium CDC → Redpanda Stream-Table Join → dbt Product Marts.",
-    kpiUsers: "Total Bot Users",
-    kpiUsersSub: "Tracked in OLTP app.users",
-    kpiSubs: "Active Subscriptions",
-    kpiSubsSub: "Synced to KTable via Debezium CDC",
-    kpiActivation: "Subscribe Conversion",
-    kpiActivationSub: "bot_started → zone_subscribed",
-    kpiPrecision: "Alert Precision",
-    kpiPrecisionSub: "% feedback rated Helpful",
-    cdcArchTitle: "Real-Time Debezium CDC & Stream-Table Join Topology",
-    funnelTitle: "Activation Funnel (mart_product_funnel)",
-    precisionTitle: "Alert Delivery & Feedback Precision (mart_alert_precision)",
-    cohortTitle: "Daily Signup Retention Cohort (mart_user_retention_cohort)",
-    colAlertType: "Alert Type",
-    colSent: "Sent",
-    colCtr: "Feedback CTR",
-    colHelpful: "Helpful",
-    colPrecision: "Precision",
-    colCohortDate: "Cohort Date",
-    colCohortSize: "Users",
+    updatedAt: "Updated",
+    measuredAt: "Measured",
+    today: "today",
+    tomorrow: "tomorrow",
+    tomorrowShort: "tmrw",
+    avoidPrefix: "Highest dust around",
+    avoidSuffix: "— Best to limit intense outdoor exercise.",
+    dryWeather: "Dry",
+    rainWeather: "Light rain",
+    footerCredit: "AeroPulse HCMC · Weather & air data via Open-Meteo (refreshed every 2 hours)",
+    footerTechBtn: "⚙️ Engineering / Recruiter View",
+    noQuarantine: "0 anomalies quarantined in current snapshot — all districts healthy.",
     advice: {
-      Good: "Air quality is clean. Ideal conditions for running, cycling, and outdoor activities.",
-      Moderate:
-        "Acceptable air quality. Most people can exercise outdoors; unusually sensitive groups should monitor symptoms.",
+      Good: "Clean, fresh air. Ideal for running, cycling, and outdoor family activities.",
+      Moderate: "Acceptable air quality. Great for most people; sensitive groups should monitor comfort.",
       "Unhealthy for Sensitive Groups":
-        "Children, elders, and sensitive runners should shorten intense outdoor workouts or pick a cleaner window.",
-      Unhealthy:
-        "Limit prolonged outdoor exercise; wear a PM2.5 mask when commuting.",
-      "Very Unhealthy":
-        "Avoid outdoor running. Keep windows closed and use an air purifier if available.",
-      Hazardous: "Health alert: stay indoors and avoid all outdoor physical exertion.",
-      Unknown: "Telemetry category unavailable.",
+        "Slightly dusty. Kids, older adults, and sensitive runners should shorten intense outdoor workouts.",
+      Unhealthy: "Polluted air. Limit prolonged outdoor exercise and wear a PM2.5 mask when commuting.",
+      "Very Unhealthy": "Heavy pollution. Exercise indoors and keep windows closed.",
+      Hazardous: "Health alert: stay indoors and avoid all outdoor exertion.",
+      Unknown: "Updating air quality metrics.",
     },
-  },
-  vi: {
-    subtitle: "TP. Hồ Chí Minh · Trọn bộ 22 Quận/Huyện Lakehouse",
-    tabLive: "Không khí Live & Giờ Chạy bộ",
-    tabDq: "Giám sát Chất lượng Dữ liệu & Lakehouse",
-    tabProduct: "Product Analytics & Debezium CDC",
-    heroTitle: "Chất lượng Không khí TP.HCM — Trọn bộ 22 Quận / Huyện",
-    heroDesc:
-      "Chỉ số PM2.5, US AQI theo giờ và khung giờ chạy bộ sạch nhất trên 16 Quận, TP. Thủ Đức & 5 Huyện ngoại thành.",
-    filterAll: "Tất cả (22)",
-    filterCentral: "Trung tâm (7)",
-    filterEast: "Khu Đông (1)",
-    filterSouth: "Khu Nam (3)",
-    filterWest: "Khu Tây (5)",
-    filterNorth: "Khu Bắc (3)",
-    filterSuburban: "Ngoại thành (3)",
-    searchPlaceholder: "Tìm quận/huyện (vd: Quận 7, Thủ Đức, Gò Vấp, Cần Giờ)...",
-    cleanestLabel: "Sạch nhất hiện tại:",
-    highestLabel: "Bụi mịn cao nhất:",
-    cityAvgLabel: "TB toàn TP.HCM:",
-    rolling24h: "TB 24h PM2.5",
-    runningScore: "Điểm Chạy bộ",
-    temperature: "Nhiệt độ",
-    humidityWind: "Độ ẩm / Gió",
-    windowsTitle: "Khung giờ Vàng Chạy bộ & Ra ngoài (24h tới)",
-    windowsSub:
-      "Xếp hạng trực tiếp từ bảng Gold dbt mart_best_running_windows (05:00–21:00 giờ địa phương).",
-    chartSub:
-      "Nét liền = đã đo thực tế · Nét đứt = dự báo · Đường chấm đỏ = Ngưỡng khuyến nghị WHO 24h (15 µg/m³).",
-    metricScore: "Điểm",
-    dqTitle: "Giám sát Data Quality, Quarantine & Apache Iceberg Lakehouse",
-    dqDesc:
-      "Theo dõi toàn bộ tầng Bronze, Silver, Quarantine và dbt Gold (kiến trúc FinOps 0 đồng).",
-    kpiPassRate: "Tỷ lệ Dữ liệu Đạt chuẩn",
-    kpiPassSub: "Pydantic Data Contracts + Kiểm tra chéo không gian",
-    kpiSilver: "Bản ghi Silver Sạch",
-    kpiSilverSub: "Chống trùng lặp Idempotent trên Iceberg v2",
-    kpiQuarantine: "Bản ghi Lỗi Cách ly",
-    kpiQuarantineSub: "Dữ liệu cảm biến nhiễu/sai bị chặn (DLQ)",
-    kpiScd: "Phiên bản SCD Type 2",
-    kpiScdSub: "Theo dõi lịch sử trạm qua dbt snapshot",
-    lineageTitle: "Luồng Kiến trúc Medallion & Quản trị Dữ liệu",
-    slaTableTitle: "Độ tươi & SLA Chất lượng từng Khu vực (mart_zone_quality_sla)",
-    colZone: "Khu vực",
-    colClean: "Sạch",
-    colQuar: "Cách ly",
-    colPass: "Đạt %",
-    colTier: "Hạng",
-    colSla: "SLA",
-    quarantineTitle: "Phân tích Lỗi Quarantine & Iceberg Snapshots",
-    snapshotsHead: "Apache Iceberg v2 Snapshots Đang Hoạt động",
-    parquetHead: "Tải trực tiếp Gold Mart Parquet Snapshots",
-    updatedPrefix: "Cập nhật UTC:",
-    avoidPrefix: "Nên tránh giờ ô nhiễm đỉnh điểm:",
-    noQuarantine: "Không có bản ghi lỗi trong snapshot hiện tại — các trạm đều ổn định.",
-    observedAt: "Thời điểm đo (giờ địa phương):",
-    prodTitle: "Product Analytics, Retention Cohort & Debezium CDC",
-    prodDesc:
-      "Trạng thái OLTP đồng bộ qua PostgreSQL WAL → Debezium CDC → Redpanda Stream-Table Join → dbt Product Marts.",
-    kpiUsers: "Tổng Người dùng Bot",
-    kpiUsersSub: "Lưu tại OLTP app.users",
-    kpiSubs: "Đăng ký Đang bật",
-    kpiSubsSub: "Đồng bộ KTable qua Debezium CDC",
-    kpiActivation: "Tỷ lệ Đăng ký",
-    kpiActivationSub: "bot_started → zone_subscribed",
-    kpiPrecision: "Độ chính xác Cảnh báo",
-    kpiPrecisionSub: "% phản hồi đánh giá Hữu ích",
-    cdcArchTitle: "Kiến trúc Debezium CDC & Stream-Table Join Thời gian thực",
-    funnelTitle: "Phễu Kích hoạt Người dùng (mart_product_funnel)",
-    precisionTitle: "Hiệu quả Cảnh báo & Phản hồi (mart_alert_precision)",
-    cohortTitle: "Bảng Giữ chân Người dùng theo Ngày (mart_user_retention_cohort)",
-    colAlertType: "Loại cảnh báo",
-    colSent: "Đã gửi",
-    colCtr: "Tỷ lệ phản hồi",
-    colHelpful: "Hữu ích",
-    colPrecision: "Độ chính xác",
-    colCohortDate: "Ngày đăng ký",
-    colCohortSize: "Số user",
-    advice: {
-      Good: "Không khí trong lành. Rất lý tưởng để chạy bộ, đạp xe và cho trẻ nhỏ vui chơi ngoài trời.",
-      Moderate:
-        "Chất lượng không khí ở mức chấp nhận được. Đa số mọi người có thể tập luyện bình thường.",
-      "Unhealthy for Sensitive Groups":
-        "Nhóm nhạy cảm, trẻ nhỏ và người chạy cường độ cao nên chọn khung giờ sạch hơn bên phải.",
-      Unhealthy:
-        "Hạn chế vận động mạnh ngoài trời kéo dài; nên đeo khẩu trang lọc bụi mịn PM2.5 khi di chuyển.",
-      "Very Unhealthy":
-        "Tránh chạy bộ ngoài trời. Đóng kín cửa sổ và sử dụng máy lọc không khí nếu có.",
-      Hazardous: "Cảnh báo nguy hại: ở trong nhà và tránh hoàn toàn hoạt động thể chất ngoài trời.",
-      Unknown: "Chưa có phân loại dữ liệu.",
+    maskAdvice: {
+      Good: "Not needed — breathe easy",
+      Moderate: "Recommended on motorbikes in traffic",
+      "Unhealthy for Sensitive Groups": "Recommended for kids & sensitive people",
+      Unhealthy: "Wear a PM2.5 / KF94 / N95 mask",
+      "Very Unhealthy": "Strongly wear an N95 mask outdoors",
+      Hazardous: "Stay indoors; N95 required if going out",
+      Unknown: "--",
+    },
+    sportAdvice: {
+      Good: "Great for running & parks with kids",
+      Moderate: "Fine to run; pick a top clean hour",
+      "Unhealthy for Sensitive Groups": "Keep workouts light; skip peak dust hours",
+      Unhealthy: "Better to work out indoors today",
+      "Very Unhealthy": "Avoid outdoor workouts",
+      Hazardous: "Avoid all outdoor physical activity",
+      Unknown: "--",
     },
   },
 };
+
+const STORAGE_KEYS = {
+  district: "aeropulse_hcmc_district",
+  theme: "aeropulse_hcmc_theme",
+  lang: "aeropulse_hcmc_lang",
+};
+
+const urlParams = new URLSearchParams(window.location.search);
+const initialTechMode = urlParams.get("view") === "tech";
 
 const state = {
   payload: null,
-  lang: "vi",
+  lang: initialTechMode ? "en" : localStorage.getItem(STORAGE_KEYS.lang) || "vi",
+  theme: localStorage.getItem(STORAGE_KEYS.theme) || "light",
+  techMode: initialTechMode,
+  activeTab: initialTechMode ? "dq" : "live",
   region: "ALL",
   searchQuery: "",
-  selectedZoneId: "hcmc-district-1",
+  selectedZoneId: localStorage.getItem(STORAGE_KEYS.district) || "hcmc-district-1",
   chartMetric: "pm25",
   chartInstance: null,
 };
-
-function districtLabel(z) {
-  return state.lang === "vi" ? z.district_vi || z.district : z.district;
-}
-
-function cityLabel() {
-  return state.lang === "vi" ? "TP. Hồ Chí Minh" : "Ho Chi Minh City";
-}
 
 function t(key) {
   return I18N[state.lang][key] || key;
 }
 
+function districtLabel(z) {
+  return state.lang === "vi" ? z.district_vi || z.district : z.district;
+}
+
+function areaLabel(region) {
+  return state.lang === "vi" ? AREA_VI[region] || region : AREA_EN[region] || region;
+}
+
+function categoryLabel(cat) {
+  return state.lang === "vi" ? CATEGORY_VI[cat] || cat : cat;
+}
+
+function scoreWord(score) {
+  if (state.lang === "vi") {
+    if (score >= 75) return "Rất dễ chịu";
+    if (score >= 55) return "Khá tốt";
+    if (score >= 35) return "Trung bình";
+    return "Nên tập trong nhà";
+  }
+  if (score >= 75) return "Great";
+  if (score >= 55) return "Good";
+  if (score >= 35) return "Fair";
+  return "Stay indoors";
+}
+
+function formatVnTime(isoUtc) {
+  if (!isoUtc) return "--";
+  const d = new Date(isoUtc);
+  if (Number.isNaN(d.getTime())) return isoUtc.slice(11, 16);
+  const vnTime = new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(d);
+  return `${vnTime} ${t("today")}`;
+}
+
+function formatLocalWindow(win, latestDateStr) {
+  const winDate = (win.observed_at_local || "").slice(0, 10);
+  const label = win.local_window_label || "";
+  if (latestDateStr && winDate > latestDateStr) {
+    return `${label} (${t("tomorrow")})`;
+  }
+  return `${label} (${t("today")})`;
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute("data-theme", state.theme);
+  const btn = document.getElementById("theme-toggle");
+  btn.textContent = state.theme === "light" ? "🌙" : "☀️";
+  localStorage.setItem(STORAGE_KEYS.theme, state.theme);
+  if (state.payload) {
+    renderChart();
+  }
+}
+
+function applyTechMode() {
+  const tabBar = document.getElementById("tech-tab-bar");
+  const panelLive = document.getElementById("panel-live");
+  const panelDq = document.getElementById("panel-dq");
+  const panelProduct = document.getElementById("panel-product");
+
+  if (!state.techMode) {
+    tabBar.classList.add("hidden");
+    panelLive.classList.remove("hidden");
+    panelDq.classList.add("hidden");
+    panelProduct.classList.add("hidden");
+    state.activeTab = "live";
+  } else {
+    tabBar.classList.remove("hidden");
+    const map = { live: panelLive, dq: panelDq, product: panelProduct };
+    const btns = {
+      live: document.getElementById("tab-live"),
+      dq: document.getElementById("tab-dq"),
+      product: document.getElementById("tab-product"),
+    };
+    Object.keys(map).forEach((key) => {
+      map[key].classList.toggle("hidden", key !== state.activeTab);
+      btns[key].classList.toggle("active", key === state.activeTab);
+    });
+  }
+  updateBrandHeader();
+}
+
+function updateBrandHeader() {
+  const nameEl = document.getElementById("brand-name");
+  const tagEl = document.getElementById("brand-tag");
+  if (state.techMode) {
+    nameEl.textContent = "AeroPulse HCMC";
+    tagEl.textContent = "Engineering & Lakehouse Inspector · 22 Districts";
+  } else {
+    nameEl.textContent = t("brandName");
+    tagEl.textContent = t("brandTag");
+  }
+}
+
 function applyTranslations() {
+  document.documentElement.lang = state.lang;
+  localStorage.setItem(STORAGE_KEYS.lang, state.lang);
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     if (I18N[state.lang][key]) {
       el.textContent = I18N[state.lang][key];
     }
   });
-  document.getElementById("lang-en").classList.toggle("active", state.lang === "en");
   document.getElementById("lang-vi").classList.toggle("active", state.lang === "vi");
+  document.getElementById("lang-en").classList.toggle("active", state.lang === "en");
   const searchEl = document.getElementById("district-search");
-  if (searchEl) {
-    searchEl.placeholder = t("searchPlaceholder");
-  }
+  if (searchEl) searchEl.placeholder = t("searchPlaceholder");
+  updateBrandHeader();
   if (state.payload) {
     renderAll();
   }
 }
 
-function renderAll() {
-  const { meta } = state.payload;
-  const utcStr = (meta.generated_at_utc || "").slice(0, 16).replace("T", " ");
-  document.getElementById("last-updated-pill").textContent = `${t("updatedPrefix")} ${utcStr}`;
-
-  renderZoneGrid();
+function selectDistrict(zoneId, scrollTop = false) {
+  state.selectedZoneId = zoneId;
+  localStorage.setItem(STORAGE_KEYS.district, zoneId);
+  const sel = document.getElementById("quick-district-select");
+  if (sel) sel.value = zoneId;
   renderSpotlight();
   renderWindows();
   renderChart();
-  renderDqPanel();
-  renderProductPanel();
+  renderZoneGrid();
+  if (scrollTop) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
-function renderZoneGrid() {
-  const grid = document.getElementById("zone-grid");
-  const summaryEl = document.getElementById("hcmc-summary-strip");
-  const allZones = state.payload.latest || [];
-
-  // Citywide HCMC highlight chips (cleanest, highest PM2.5, city average)
-  const validPm = allZones.filter((z) => z.pm25 !== null && z.pm25 !== undefined);
-  if (summaryEl && validPm.length > 0) {
-    const sorted = [...validPm].sort((a, b) => a.pm25 - b.pm25);
-    const cleanest = sorted[0];
-    const highest = sorted[sorted.length - 1];
-    const avgPm = (validPm.reduce((s, z) => s + Number(z.pm25), 0) / validPm.length).toFixed(1);
-    summaryEl.innerHTML = `
-      <span class="summary-chip">${t("cityAvgLabel")} <strong class="mono">${avgPm} µg/m³</strong></span>
-      <span class="summary-chip">🟢 ${t("cleanestLabel")} <strong>${districtLabel(cleanest)}</strong> (<span class="mono">${cleanest.pm25}</span>)</span>
-      <span class="summary-chip">🟠 ${t("highestLabel")} <strong>${districtLabel(highest)}</strong> (<span class="mono">${highest.pm25}</span>)</span>
-    `;
+function renderQuickSelect() {
+  const sel = document.getElementById("quick-district-select");
+  if (!sel) return;
+  const all = state.payload.latest || [];
+  if (!all.some((z) => z.zone_id === state.selectedZoneId) && all.length > 0) {
+    state.selectedZoneId = all[0].zone_id;
   }
 
-  const q = state.searchQuery.trim().toLowerCase();
-  const items = allZones.filter((z) => {
-    const matchesRegion = state.region === "ALL" || z.region === state.region;
-    if (!matchesRegion) return false;
-    if (!q) return true;
-    const hay = `${z.district} ${z.district_vi || ""} ${z.region}`.toLowerCase();
-    return hay.includes(q);
+  const grouped = {};
+  all.forEach((z) => {
+    if (!grouped[z.region]) grouped[z.region] = [];
+    grouped[z.region].push(z);
   });
 
-  if (!items.some((z) => z.zone_id === state.selectedZoneId) && items.length > 0) {
-    state.selectedZoneId = items[0].zone_id;
-  }
-
-  grid.innerHTML = items
-    .map((z) => {
-      const selectedClass = z.zone_id === state.selectedZoneId ? "selected" : "";
-      return `
-        <button class="zone-card ${selectedClass}" data-zone="${z.zone_id}" type="button">
-          <div class="zone-card-top">
-            <div>
-              <span class="zone-city">${z.region} · HCMC</span>
-              <span class="zone-district">${districtLabel(z)}</span>
-            </div>
-            <span class="aqi-chip" style="background:${z.aqi_color_hex}">AQI ${z.us_aqi ?? "-"}</span>
-          </div>
-          <div class="zone-card-bottom">
-            <span><span class="zone-pm mono">${z.pm25 ?? "-"}</span> µg/m³</span>
-            <span class="mono">${z.temperature_c ?? "-"}°C · ${z.running_score}/100</span>
-          </div>
-        </button>
-      `;
-    })
+  sel.innerHTML = Object.entries(grouped)
+    .map(
+      ([region, items]) => `
+      <optgroup label="${areaLabel(region)}">
+        ${items
+          .map(
+            (z) =>
+              `<option value="${z.zone_id}" ${z.zone_id === state.selectedZoneId ? "selected" : ""}>${districtLabel(z)} — AQI ${z.us_aqi ?? "-"}</option>`
+          )
+          .join("")}
+      </optgroup>
+    `
+    )
     .join("");
+}
 
-  grid.querySelectorAll(".zone-card").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.selectedZoneId = btn.getAttribute("data-zone");
-      renderZoneGrid();
-      renderSpotlight();
-      renderWindows();
-      renderChart();
-    });
-  });
+function renderAll() {
+  const { meta } = state.payload;
+  document.getElementById("last-updated-pill").textContent = `${t("updatedAt")} ${formatVnTime(
+    meta.generated_at_utc
+  )}`;
+  renderQuickSelect();
+  renderSpotlight();
+  renderWindows();
+  renderChart();
+  renderZoneGrid();
+  renderDqPanel();
+  renderProductPanel();
 }
 
 function renderSpotlight() {
   const z = state.payload.latest.find((x) => x.zone_id === state.selectedZoneId);
   if (!z) return;
 
-  document.getElementById("spot-country-badge").textContent = `${z.region.toUpperCase()} · HCMC`;
-  document.getElementById("spot-title").textContent = `${cityLabel()} — ${districtLabel(z)}`;
-  const localTs = (z.observed_at_local || "").slice(0, 16).replace("T", " ");
-  document.getElementById("spot-observed").textContent = `${t("observedAt")} ${localTs}`;
+  const dot = document.getElementById("brand-status-dot");
+  if (dot && z.aqi_color_hex) dot.style.background = z.aqi_color_hex;
+
+  document.getElementById("spot-area-badge").textContent = areaLabel(z.region);
+  document.getElementById("spot-title").textContent = districtLabel(z);
+  document.getElementById("spot-observed").textContent = `${t("measuredAt")} ${formatVnTime(
+    z.observed_at_utc
+  )}`;
 
   const aqiBadge = document.getElementById("spot-aqi-badge");
-  aqiBadge.style.background = z.aqi_color_hex;
+  aqiBadge.style.background = z.aqi_color_hex || "#059669";
   document.getElementById("spot-aqi-num").textContent = z.us_aqi ?? "--";
 
+  const cat = z.aqi_category || "Unknown";
   const banner = document.getElementById("spot-health-banner");
-  banner.style.borderLeftColor = z.aqi_color_hex;
-  document.getElementById("spot-category").textContent = z.aqi_category;
+  banner.style.borderLeftColor = z.aqi_color_hex || "#059669";
+  document.getElementById("spot-category").textContent = categoryLabel(cat);
   document.getElementById("spot-advice").textContent =
-    I18N[state.lang].advice[z.aqi_category] || I18N[state.lang].advice.Unknown;
+    I18N[state.lang].advice[cat] || I18N[state.lang].advice.Unknown;
 
-  document.getElementById("spot-pm25").textContent = z.pm25 ?? "--";
-  document.getElementById("spot-rolling").textContent = z.pm25_rolling_24h_avg ?? "--";
-  document.getElementById("spot-pm10").textContent = z.pm10 ?? "--";
-  document.getElementById("spot-score").textContent = z.running_score ?? "--";
-  document.getElementById("spot-temp").textContent = z.temperature_c ?? "--";
-  document.getElementById("spot-hum-wind").textContent = `${z.relative_humidity_pct ?? "-"}% · ${z.wind_speed_kmh ?? "-"}`;
+  // 3 Practical Daily Action Cards
+  document.getElementById("action-mask-text").textContent =
+    I18N[state.lang].maskAdvice[cat] || "--";
+  document.getElementById("action-sport-text").textContent =
+    I18N[state.lang].sportAdvice[cat] || "--";
+  const rainTxt =
+    Number(z.precipitation_mm || 0) > 0.2
+      ? `${t("rainWeather")} (${z.precipitation_mm} mm)`
+      : t("dryWeather");
+  document.getElementById("action-weather-text").textContent = `${z.temperature_c ?? "-"}°C · ${rainTxt}`;
+
+  // Secondary Metrics
+  document.getElementById("spot-pm25").textContent = `${z.pm25 ?? "--"} µg/m³`;
+  document.getElementById("spot-score").textContent = `${z.running_score ?? "--"}/100`;
+  document.getElementById("spot-score-label").textContent = scoreWord(Number(z.running_score || 0));
+  document.getElementById("spot-hum-wind").textContent = `${z.relative_humidity_pct ?? "-"}% · ${
+    z.wind_speed_kmh ?? "-"
+  } km/h`;
+  const pm10El = document.getElementById("spot-pm10");
+  if (pm10El) pm10El.textContent = z.pm10 ?? "--";
 }
 
 function renderWindows() {
   const listEl = document.getElementById("windows-list");
   const avoidEl = document.getElementById("avoid-window");
+  const z = state.payload.latest.find((x) => x.zone_id === state.selectedZoneId);
+  const latestDateStr = z ? (z.observed_at_local || "").slice(0, 10) : "";
   const windows = state.payload.running_windows_by_zone[state.selectedZoneId] || [];
 
   const recommended = windows.filter((w) => w.window_type === "RECOMMENDED");
   const avoid = windows.find((w) => w.window_type === "AVOID_PEAK");
 
   listEl.innerHTML = recommended
-    .map(
-      (w, idx) => `
-      <div class="window-row">
-        <div>
+    .map((w, idx) => {
+      const rainText =
+        Number(w.precipitation_mm || 0) > 0.2 ? t("rainWeather") : t("dryWeather");
+      return `
+        <div class="window-row">
           <div>
-            <span class="window-rank">#${idx + 1}</span>
-            <span class="window-time mono">${w.local_window_label}</span>
+            <div>
+              <span class="window-rank">#${idx + 1}</span>
+              <span class="window-time">${formatLocalWindow(w, latestDateStr)}</span>
+            </div>
+            <div class="window-meta">
+              ${categoryLabel(w.aqi_category)} (PM2.5: <strong>${w.pm25}</strong>) · ${w.temperature_c}°C · ${rainText}
+            </div>
           </div>
-          <div class="window-meta">
-            PM2.5: <strong>${w.pm25}</strong> µg/m³ · AQI ${w.us_aqi ?? "-"} · ${w.temperature_c}°C · Rain ${w.precipitation_mm}mm
-          </div>
+          <span class="score-pill">${scoreWord(w.running_score)}</span>
         </div>
-        <span class="score-pill mono">${w.running_score}/100</span>
-      </div>
-    `
-    )
+      `;
+    })
     .join("");
 
   if (avoid) {
     avoidEl.classList.remove("hidden");
-    avoidEl.innerHTML = `<strong>⚠ ${t("avoidPrefix")}</strong> <span class="mono">${avoid.local_window_label}</span> — PM2.5 <strong>${avoid.pm25} µg/m³</strong> (US AQI ${avoid.us_aqi ?? "-"}, ${avoid.aqi_category})`;
+    avoidEl.innerHTML = `<strong>⚠️ ${t("avoidPrefix")} ${formatLocalWindow(
+      avoid,
+      latestDateStr
+    )}</strong> (PM2.5: ${avoid.pm25} · ${categoryLabel(avoid.aqi_category)}) ${t("avoidSuffix")}`;
   } else {
     avoidEl.classList.add("hidden");
   }
@@ -365,65 +480,74 @@ function renderWindows() {
 function renderChart() {
   const series = state.payload.series_by_zone[state.selectedZoneId] || [];
   const z = state.payload.latest.find((x) => x.zone_id === state.selectedZoneId);
+  const latestDateStr = z ? (z.observed_at_local || "").slice(0, 10) : "";
   const metric = state.chartMetric;
 
-  document.getElementById("chart-title").textContent = z
-    ? `${districtLabel(z)} (${cityLabel()}) — 48h ${metric.toUpperCase()}`
-    : "48h Trend";
+  const metricName =
+    metric === "pm25"
+      ? t("metricPm25")
+      : metric === "us_aqi"
+      ? t("metricAqi")
+      : t("metricScore");
 
-  const labels = series.map((r) => (r.observed_at_local || "").slice(5, 16).replace("T", " "));
+  document.getElementById("chart-title").textContent = z
+    ? `${districtLabel(z)} — ${metricName} (48h)`
+    : metricName;
+
+  const labels = series.map((r) => {
+    const local = r.observed_at_local || "";
+    const dStr = local.slice(0, 10);
+    const hh = local.slice(11, 13);
+    if (latestDateStr && dStr > latestDateStr) return `${hh}h ${t("tomorrowShort")}`;
+    return `${hh}h`;
+  });
+
   const observedData = series.map((r) => (!r.is_forecast ? r[metric] : null));
   const forecastData = series.map((r, i) => {
     if (r.is_forecast) return r[metric];
-    // Connect last observed point smoothly to first forecast point
     const next = series[i + 1];
     return next && next.is_forecast ? r[metric] : null;
   });
 
   const datasets = [
     {
-      label: state.lang === "vi" ? "Đã đo (Observed)" : "Observed",
+      label: state.lang === "vi" ? "Thực tế đã đo" : "Measured",
       data: observedData,
-      borderColor: "#38bdf8",
-      backgroundColor: "rgba(56, 189, 248, 0.14)",
+      borderColor: "#0284c7",
+      backgroundColor: "rgba(2, 132, 199, 0.12)",
       fill: true,
-      tension: 0.3,
-      pointRadius: 2,
-      borderWidth: 2.5,
+      tension: 0.35,
+      pointRadius: 2.5,
+      borderWidth: 2.8,
     },
     {
-      label: state.lang === "vi" ? "Dự báo (Forecast)" : "Forecast",
+      label: state.lang === "vi" ? "Dự báo sắp tới" : "Forecast",
       data: forecastData,
-      borderColor: "#a78bfa",
-      backgroundColor: "rgba(167, 139, 250, 0.08)",
+      borderColor: "#7c3aed",
+      backgroundColor: "rgba(124, 58, 237, 0.06)",
       borderDash: [6, 5],
       fill: false,
-      tension: 0.3,
+      tension: 0.35,
       pointRadius: 2,
-      borderWidth: 2,
+      borderWidth: 2.2,
     },
   ];
 
   if (metric === "pm25") {
     datasets.push({
-      label: state.lang === "vi" ? "TB trượt 24h" : "24h Rolling Avg",
-      data: series.map((r) => r.pm25_rolling_24h_avg),
-      borderColor: "#f59e0b",
-      borderWidth: 1.8,
-      pointRadius: 0,
-      fill: false,
-      tension: 0.3,
-    });
-    datasets.push({
-      label: "WHO 24h Guideline (15 µg/m³)",
+      label: state.lang === "vi" ? "Ngưỡng an toàn WHO (15)" : "WHO Safe Limit (15)",
       data: series.map(() => 15),
-      borderColor: "rgba(239, 68, 68, 0.75)",
-      borderDash: [3, 4],
-      borderWidth: 1.5,
+      borderColor: "#059669",
+      borderDash: [4, 4],
+      borderWidth: 1.8,
       pointRadius: 0,
       fill: false,
     });
   }
+
+  const cs = getComputedStyle(document.documentElement);
+  const gridColor = cs.getPropertyValue("--chart-grid").trim() || "rgba(148,163,184,0.25)";
+  const tickColor = cs.getPropertyValue("--chart-tick").trim() || "#475569";
 
   const ctx = document.getElementById("trend-chart").getContext("2d");
   if (state.chartInstance) {
@@ -439,27 +563,81 @@ function renderChart() {
       interaction: { mode: "index", intersect: false },
       plugins: {
         legend: {
-          labels: { color: "#cbd5e1", font: { family: "Inter", size: 12 } },
+          labels: { color: tickColor, font: { family: "Inter", size: 13, weight: 600 } },
         },
       },
       scales: {
         x: {
-          ticks: { color: "#94a3b8", maxTicksLimit: 10, font: { family: "JetBrains Mono", size: 11 } },
-          grid: { color: "rgba(36, 50, 77, 0.45)" },
+          ticks: { color: tickColor, maxTicksLimit: 10, font: { family: "Inter", size: 12 } },
+          grid: { color: gridColor },
         },
         y: {
           beginAtZero: true,
-          ticks: { color: "#94a3b8", font: { family: "JetBrains Mono", size: 11 } },
-          grid: { color: "rgba(36, 50, 77, 0.45)" },
+          ticks: { color: tickColor, font: { family: "Inter", size: 12 } },
+          grid: { color: gridColor },
         },
       },
     },
   });
 }
 
+function renderZoneGrid() {
+  const grid = document.getElementById("zone-grid");
+  const summaryEl = document.getElementById("hcmc-summary-strip");
+  const allZones = state.payload.latest || [];
+
+  const validPm = allZones.filter((z) => z.pm25 !== null && z.pm25 !== undefined);
+  if (summaryEl && validPm.length > 0) {
+    const sorted = [...validPm].sort((a, b) => a.pm25 - b.pm25);
+    const cleanest = sorted[0];
+    const highest = sorted[sorted.length - 1];
+    const avgPm = (validPm.reduce((s, z) => s + Number(z.pm25), 0) / validPm.length).toFixed(1);
+    summaryEl.innerHTML = `
+      <span class="summary-chip">${t("cityAvgLabel")} <strong>${avgPm}</strong></span>
+      <span class="summary-chip">🟢 ${t("cleanestLabel")} <strong>${districtLabel(cleanest)}</strong> (${cleanest.pm25})</span>
+      <span class="summary-chip">🟠 ${t("highestLabel")} <strong>${districtLabel(highest)}</strong> (${highest.pm25})</span>
+    `;
+  }
+
+  const q = state.searchQuery.trim().toLowerCase();
+  const items = allZones.filter((z) => {
+    const matchesRegion = state.region === "ALL" || z.region === state.region;
+    if (!matchesRegion) return false;
+    if (!q) return true;
+    const hay = `${z.district} ${z.district_vi || ""} ${areaLabel(z.region)}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  grid.innerHTML = items
+    .map((z) => {
+      const selectedClass = z.zone_id === state.selectedZoneId ? "selected" : "";
+      return `
+        <button class="zone-card ${selectedClass}" data-zone="${z.zone_id}" type="button">
+          <div class="zone-card-top">
+            <div>
+              <span class="zone-area">${areaLabel(z.region)}</span>
+              <span class="zone-district">${districtLabel(z)}</span>
+            </div>
+            <span class="aqi-chip" style="background:${z.aqi_color_hex}">AQI ${z.us_aqi ?? "-"}</span>
+          </div>
+          <div class="zone-card-bottom">
+            <span>PM2.5 <span class="zone-pm">${z.pm25 ?? "-"}</span></span>
+            <span>${categoryLabel(z.aqi_category)} · ${z.temperature_c ?? "-"}°C</span>
+          </div>
+        </button>
+      `;
+    })
+    .join("");
+
+  grid.querySelectorAll(".zone-card").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectDistrict(btn.getAttribute("data-zone"), true);
+    });
+  });
+}
+
 function renderDqPanel() {
   const { meta, quality_sla, quarantine_breakdown } = state.payload;
-
   document.getElementById("kpi-pass-rate").textContent = `${meta.overall_quality_pass_rate_pct}%`;
   document.getElementById("kpi-silver").textContent = meta.total_clean_records.toLocaleString();
   document.getElementById("kpi-quarantine").textContent = meta.total_quarantined_records.toLocaleString();
@@ -584,8 +762,8 @@ function renderProductPanel() {
 
   const cohortBody = document.getElementById("cohort-tbody");
   const heatStyle = (pct) => {
-    const alpha = Math.min(0.65, Math.max(0.08, Number(pct) / 110));
-    return `background: rgba(16, 185, 129, ${alpha.toFixed(2)}); color: #f8fafc;`;
+    const alpha = Math.min(0.6, Math.max(0.1, Number(pct) / 115));
+    return `background: rgba(5, 150, 105, ${alpha.toFixed(2)}); color: var(--text);`;
   };
   cohortBody.innerHTML = cohorts
     .map(
@@ -603,43 +781,47 @@ function renderProductPanel() {
 }
 
 function wireEvents() {
-  document.getElementById("lang-en").addEventListener("click", () => {
-    state.lang = "en";
-    applyTranslations();
-  });
   document.getElementById("lang-vi").addEventListener("click", () => {
     state.lang = "vi";
     applyTranslations();
   });
+  document.getElementById("lang-en").addEventListener("click", () => {
+    state.lang = "en";
+    applyTranslations();
+  });
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    state.theme = state.theme === "light" ? "dark" : "light";
+    applyTheme();
+  });
 
-  const tabLive = document.getElementById("tab-live");
-  const tabDq = document.getElementById("tab-dq");
-  const tabProduct = document.getElementById("tab-product");
-  const panelLive = document.getElementById("panel-live");
-  const panelDq = document.getElementById("panel-dq");
-  const panelProduct = document.getElementById("panel-product");
+  document.getElementById("quick-district-select").addEventListener("change", (e) => {
+    selectDistrict(e.target.value, false);
+  });
 
-  const tabs = [
-    [tabLive, panelLive],
-    [tabDq, panelDq],
-    [tabProduct, panelProduct],
-  ];
-  tabs.forEach(([btn, panel]) => {
-    btn.addEventListener("click", () => {
-      tabs.forEach(([b, p]) => {
-        b.classList.toggle("active", b === btn);
-        p.classList.toggle("hidden", p !== panel);
-      });
+  document.getElementById("open-tech-btn").addEventListener("click", () => {
+    state.techMode = true;
+    state.activeTab = "dq";
+    applyTechMode();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.getElementById("close-tech-btn").addEventListener("click", () => {
+    state.techMode = false;
+    state.activeTab = "live";
+    applyTechMode();
+  });
+
+  ["live", "dq", "product"].forEach((key) => {
+    document.getElementById(`tab-${key}`).addEventListener("click", () => {
+      state.activeTab = key;
+      applyTechMode();
     });
   });
 
-  const searchInput = document.getElementById("district-search");
-  if (searchInput) {
-    searchInput.addEventListener("input", (e) => {
-      state.searchQuery = e.target.value || "";
-      renderZoneGrid();
-    });
-  }
+  document.getElementById("district-search").addEventListener("input", (e) => {
+    state.searchQuery = e.target.value || "";
+    renderZoneGrid();
+  });
 
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -647,9 +829,6 @@ function wireEvents() {
       btn.classList.add("active");
       state.region = btn.getAttribute("data-region");
       renderZoneGrid();
-      renderSpotlight();
-      renderWindows();
-      renderChart();
     });
   });
 
@@ -665,17 +844,22 @@ function wireEvents() {
 
 async function init() {
   wireEvents();
+  applyTheme();
+  applyTechMode();
   try {
     const resp = await fetch("./data/dashboard_payload.json", { cache: "no-store" });
     if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status} loading dashboard_payload.json`);
+      throw new Error(`HTTP ${resp.status}`);
     }
     state.payload = await resp.json();
     applyTranslations();
   } catch (err) {
     const banner = document.getElementById("error-banner");
     banner.classList.remove("hidden");
-    banner.textContent = `Could not load Gold serving payload: ${err.message}. Run 'uv run aeropulse-build' first.`;
+    banner.textContent =
+      state.lang === "vi"
+        ? `Không tải được dữ liệu không khí (${err.message}). Vui lòng thử tải lại trang.`
+        : `Could not load air quality data (${err.message}). Please refresh.`;
   }
 }
 
