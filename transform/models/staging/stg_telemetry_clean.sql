@@ -6,6 +6,7 @@ with silver as (
 zones as (
     select
         zone_id,
+        district_vi,
         region,
         timezone,
         utc_offset_hours
@@ -19,8 +20,9 @@ enriched as (
         s.zone_id,
         s.city,
         s.district,
+        coalesce(z.district_vi, s.district) as district_vi,
         s.country_code,
-        coalesce(z.region, 'Global') as region,
+        coalesce(z.region, 'Central') as region,
         coalesce(z.timezone, 'UTC') as timezone,
         coalesce(z.utc_offset_hours, 0) as utc_offset_hours,
         s.latitude,

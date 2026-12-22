@@ -56,8 +56,9 @@ def _build_zone_registry_arrow() -> pa.Table:
                 "zone_id": z.zone_id,
                 "city": z.city,
                 "district": z.district,
+                "district_vi": z.district_vi,
                 "country_code": z.country_code,
-                "region": "Vietnam" if z.country_code == "VN" else "Global",
+                "region": z.sub_region,
                 "timezone": z.timezone,
                 "utc_offset_hours": offset_hours,
                 "latitude": z.latitude,
@@ -219,19 +220,30 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
             parquet_path = (output_dir / f"{mart}.parquet").as_posix()
             con.execute(f"COPY main_gold.{mart} TO '{parquet_path}' (FORMAT PARQUET)")
 
-        # 2. Build compact JSON serving payload (<100 KB) for instant Web Dashboard load
+        # 2. Build compact JSON serving payload for instant Web Dashboard load
+        region_order_sql = """
+            CASE region
+                WHEN 'Central' THEN 1
+                WHEN 'East' THEN 2
+                WHEN 'South' THEN 3
+                WHEN 'West' THEN 4
+                WHEN 'North' THEN 5
+                WHEN 'Suburban' THEN 6
+                ELSE 7
+            END
+        """
         zones = _fetch_dicts(
             con,
-            """
+            f"""
             SELECT *
             FROM main_gold.dim_zone
-            ORDER BY CASE WHEN region = 'Vietnam' THEN 0 ELSE 1 END, city, district
+            ORDER BY {region_order_sql}, district
             """,
         )
 
         latest_per_zone = _fetch_dicts(
             con,
-            """
+            f"""
             WITH ranked AS (
                 SELECT
                     *,
@@ -243,7 +255,7 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
                 WHERE is_forecast = FALSE
             )
             SELECT
-                zone_id, city, district, country_code, region,
+                zone_id, city, district, district_vi, country_code, region,
                 observed_at_utc, observed_at_local, local_hour,
                 ROUND(pm25, 1) AS pm25,
                 ROUND(pm10, 1) AS pm10,
@@ -258,7 +270,7 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
                 pm25_rolling_24h_avg, pm25_delta_prev_hour
             FROM ranked
             WHERE rn = 1
-            ORDER BY CASE WHEN region = 'Vietnam' THEN 0 ELSE 1 END, city, district
+            ORDER BY {region_order_sql}, district
             """,
         )
 
@@ -297,10 +309,10 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
 
         quality_sla = _fetch_dicts(
             con,
-            """
+            f"""
             SELECT *
             FROM main_gold.mart_zone_quality_sla
-            ORDER BY CASE WHEN region = 'Vietnam' THEN 0 ELSE 1 END, city, district
+            ORDER BY {region_order_sql}, district
             """,
         )
 
@@ -354,7 +366,8 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
     payload = {
         "meta": {
             "generated_at_utc": generated_at_utc,
-            "project": "AeroPulse Global",
+            "project": "AeroPulse HCMC",
+            "city": "Ho Chi Minh City",
             "architecture": "Apache Iceberg v2 -> DuckDB -> dbt Core -> Static Serving",
             "total_zones": len(zones),
             "total_clean_records": total_clean,

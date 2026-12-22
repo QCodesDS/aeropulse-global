@@ -20,13 +20,14 @@ import structlog
 
 from bot.gold_reader import get_zone_running_windows, get_zone_snapshot, load_gold_payload
 from bot.messages import (
+    area_selection_keyboard,
     format_live_zone_report,
     format_welcome,
     language_keyboard,
     zone_selection_keyboard,
 )
 from bot.repository import OLTPRepository
-from ingestion.config import ZONE_BY_ID, get_settings
+from ingestion.config import SUB_REGIONS, ZONE_BY_ID, get_settings
 
 logger = structlog.get_logger(__name__)
 
@@ -65,9 +66,36 @@ def handle_update(
             send_message(
                 user_id,
                 format_welcome(lang, dashboard_url),
-                zone_selection_keyboard(lang),
+                area_selection_keyboard(lang),
             )
             return f"language_set:{lang}"
+
+        if data.startswith("area:"):
+            area = data.split(":", 1)[1]
+            if area == "back" or area not in SUB_REGIONS:
+                if answer_callback:
+                    answer_callback(cb_id, None)
+                prompt = (
+                    "📍 Chọn khu vực trong TP.HCM:"
+                    if user.language_code == "vi"
+                    else "📍 Choose a Ho Chi Minh City area:"
+                )
+                send_message(user_id, prompt, area_selection_keyboard(user.language_code))
+                return "area_menu"
+
+            if answer_callback:
+                answer_callback(cb_id, area)
+            prompt = (
+                f"📍 Chọn quận/huyện thuộc khu vực <b>{area}</b>:"
+                if user.language_code == "vi"
+                else f"📍 Choose a district in <b>{area}</b> HCMC:"
+            )
+            send_message(
+                user_id,
+                prompt,
+                zone_selection_keyboard(user.language_code, sub_region=area),
+            )
+            return f"area_selected:{area}"
 
         if data.startswith("sub:"):
             zone_id = data.split(":", 1)[1]
@@ -86,10 +114,11 @@ def handle_update(
             )
             repo.log_event(user_id, "zone_subscribed", zone_id=zone.zone_id)
 
+            d_label = zone.district_vi if user.language_code == "vi" else zone.district
             ack_msg = (
-                f"Đã đăng ký {zone.city} · {zone.district}!"
+                f"Đã đăng ký TP.HCM · {d_label}!"
                 if user.language_code == "vi"
-                else f"Subscribed to {zone.city} · {zone.district}!"
+                else f"Subscribed to HCMC · {d_label}!"
             )
             if answer_callback:
                 answer_callback(cb_id, ack_msg)
@@ -98,10 +127,10 @@ def handle_update(
             windows = get_zone_running_windows(gold_payload, zone.zone_id)
             if snapshot:
                 header = (
-                    f"✅ <b>Đã bật cảnh báo: {zone.city} — {zone.district}</b> "
+                    f"✅ <b>Đã bật cảnh báo: TP.HCM — {d_label}</b> "
                     "(Ngưỡng PM2.5: 35 µg/m³, bản tin sáng 06:00)"
                     if user.language_code == "vi"
-                    else f"✅ <b>Subscribed: {zone.city} — {zone.district}</b> "
+                    else f"✅ <b>Subscribed: Ho Chi Minh City — {d_label}</b> "
                     "(PM2.5 alert: 35 µg/m³, morning digest: 06:00)"
                 )
                 send_message(
@@ -170,22 +199,22 @@ def handle_update(
 
     if cmd in {"/subscribe", "/zones"}:
         prompt = (
-            "📍 Chọn quận / thành phố bạn muốn theo dõi bụi mịn & khung giờ chạy bộ:"
+            "📍 Chọn khu vực tại TP.HCM (trọn bộ 22 quận/huyện):"
             if user.language_code == "vi"
-            else "📍 Choose a district or global city to monitor:"
+            else "📍 Choose a Ho Chi Minh City area (all 22 districts):"
         )
-        send_message(user_id, prompt, zone_selection_keyboard(user.language_code))
+        send_message(user_id, prompt, area_selection_keyboard(user.language_code))
         return "subscribe_menu"
 
     if cmd == "/now":
         subs = repo.list_active_subscriptions(user_id=user_id)
         if not subs:
             msg = (
-                "Bạn chưa đăng ký khu vực nào. Chọn quận bên dưới để xem ngay nhé!"
+                "Bạn chưa đăng ký quận nào. Chọn khu vực TP.HCM bên dưới để xem ngay nhé!"
                 if user.language_code == "vi"
-                else "No active zone yet. Pick one below to get live metrics!"
+                else "No active district yet. Pick an HCMC area below to get live metrics!"
             )
-            send_message(user_id, msg, zone_selection_keyboard(user.language_code))
+            send_message(user_id, msg, area_selection_keyboard(user.language_code))
             return "now_no_sub"
 
         for sub in subs[:3]:

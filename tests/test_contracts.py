@@ -5,9 +5,18 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ingestion.config import Settings
+from ingestion.collectors.open_meteo import _normalize_batch_response
+from ingestion.config import MONITORED_ZONES, Settings
 from ingestion.contracts import compute_record_id, validate_and_split_batch
 from lakehouse.iceberg_store import IcebergLakehouse
+
+
+def test_hcmc_registry_covers_all_22_districts_and_batch_parser() -> None:
+    assert len(MONITORED_ZONES) == 22
+    assert len({z.zone_id for z in MONITORED_ZONES}) == 22
+    assert all(z.city == "Ho Chi Minh City" and z.country_code == "VN" for z in MONITORED_ZONES)
+    assert len(_normalize_batch_response([{"hourly": {}}, {"hourly": {}}], 2)) == 2
+    assert len(_normalize_batch_response({"hourly": {}}, 1)) == 1
 
 
 def _sample_record(

@@ -245,15 +245,15 @@ def main() -> None:
     repo = OLTPRepository.from_settings(settings)
 
     if args.seed_demo_user:
-        repo.upsert_user(user_id=9990001, username="demo_runner_hn", language_code="vi")
+        repo.upsert_user(user_id=9990001, username="demo_runner_hcmc", language_code="vi")
         repo.upsert_subscription(
             user_id=9990001,
-            zone_id="vn-hanoi-cau-giay",
-            city="Hanoi",
+            zone_id="hcmc-district-1",
+            city="Ho Chi Minh City",
             pm25_threshold=10.0,
             daily_digest_hour=datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).hour,
         )
-        repo.log_event(9990001, "zone_subscribed", zone_id="vn-hanoi-cau-giay")
+        repo.log_event(9990001, "zone_subscribed", zone_id="hcmc-district-1")
 
     gold_payload = load_gold_payload()
     sender = build_telegram_sender(settings.telegram_bot_token, dry_run=args.dry_run)

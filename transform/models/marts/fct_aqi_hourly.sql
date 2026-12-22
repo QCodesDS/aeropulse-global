@@ -10,6 +10,7 @@ select
     source,
     city,
     district,
+    district_vi,
     country_code,
     region,
     observed_at_utc,

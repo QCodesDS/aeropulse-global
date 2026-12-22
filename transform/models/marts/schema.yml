@@ -12,7 +12,12 @@ models:
         tests:
           - not_null
           - accepted_values:
-              values: ["VN", "SG", "JP", "GB", "US"]
+              values: ["VN"]
+      - name: region
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["Central", "East", "South", "West", "North", "Suburban"]
       - name: quality_tier
         tests:
           - not_null

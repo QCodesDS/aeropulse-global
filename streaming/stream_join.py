@@ -240,10 +240,10 @@ class StreamTableJoinProcessor:
 
 
 def run_simulation_demo() -> StreamMetrics:
-    """Run an interactive end-to-end Debezium CDC + Stream-Table Join demonstration."""
+    """Run an interactive end-to-end Debezium CDC + Stream-Table Join demonstration (HCMC)."""
     proc = StreamTableJoinProcessor(max_lateness_minutes=90)
 
-    # 1. CDC CREATE user & subscription (Hanoi Cau Giay, threshold 55 µg/m3)
+    # 1. CDC CREATE user & subscription (HCMC District 1, threshold 55 µg/m3)
     proc.process_user_cdc(
         {"user_id": 1001},
         {"op": "c", "after": {"user_id": 1001, "language_code": "vi"}},
@@ -255,8 +255,8 @@ def run_simulation_demo() -> StreamMetrics:
             "after": {
                 "subscription_id": 1,
                 "user_id": 1001,
-                "zone_id": "vn-hanoi-cau-giay",
-                "city": "Hanoi",
+                "zone_id": "hcmc-district-1",
+                "city": "Ho Chi Minh City",
                 "pm25_threshold": 55.0,
                 "is_active": True,
             },
@@ -267,9 +267,9 @@ def run_simulation_demo() -> StreamMetrics:
     proc.process_telemetry(
         {
             "record_id": "r1",
-            "zone_id": "vn-hanoi-cau-giay",
-            "city": "Hanoi",
-            "district": "Cau Giay",
+            "zone_id": "hcmc-district-1",
+            "city": "Ho Chi Minh City",
+            "district": "District 1",
             "observed_at_utc": "2026-12-22T06:00:00Z",
             "pm25": 42.0,
             "us_aqi": 117,
@@ -285,8 +285,8 @@ def run_simulation_demo() -> StreamMetrics:
             "after": {
                 "subscription_id": 1,
                 "user_id": 1001,
-                "zone_id": "vn-hanoi-cau-giay",
-                "city": "Hanoi",
+                "zone_id": "hcmc-district-1",
+                "city": "Ho Chi Minh City",
                 "pm25_threshold": 35.0,
                 "is_active": True,
             },
@@ -297,9 +297,9 @@ def run_simulation_demo() -> StreamMetrics:
     proc.process_telemetry(
         {
             "record_id": "r2",
-            "zone_id": "vn-hanoi-cau-giay",
-            "city": "Hanoi",
-            "district": "Cau Giay",
+            "zone_id": "hcmc-district-1",
+            "city": "Ho Chi Minh City",
+            "district": "District 1",
             "observed_at_utc": "2026-12-22T07:00:00Z",
             "pm25": 44.5,
             "us_aqi": 123,
@@ -310,9 +310,9 @@ def run_simulation_demo() -> StreamMetrics:
     proc.process_telemetry(
         {
             "record_id": "r2-dup",
-            "zone_id": "vn-hanoi-cau-giay",
-            "city": "Hanoi",
-            "district": "Cau Giay",
+            "zone_id": "hcmc-district-1",
+            "city": "Ho Chi Minh City",
+            "district": "District 1",
             "observed_at_utc": "2026-12-22T07:15:00Z",
             "pm25": 46.0,
             "us_aqi": 127,
@@ -323,9 +323,9 @@ def run_simulation_demo() -> StreamMetrics:
     proc.process_telemetry(
         {
             "record_id": "r-late",
-            "zone_id": "vn-hanoi-cau-giay",
-            "city": "Hanoi",
-            "district": "Cau Giay",
+            "zone_id": "hcmc-district-1",
+            "city": "Ho Chi Minh City",
+            "district": "District 1",
             "observed_at_utc": "2026-12-22T04:00:00Z",
             "pm25": 88.0,
             "us_aqi": 168,
@@ -335,7 +335,7 @@ def run_simulation_demo() -> StreamMetrics:
     # 7. CDC DELETE + Kafka compaction tombstone -> evicted from KTable
     proc.process_subscription_cdc(
         {"subscription_id": 1},
-        {"op": "d", "before": {"subscription_id": 1, "zone_id": "vn-hanoi-cau-giay"}},
+        {"op": "d", "before": {"subscription_id": 1, "zone_id": "hcmc-district-1"}},
     )
     proc.process_subscription_cdc({"subscription_id": 1}, None)
 

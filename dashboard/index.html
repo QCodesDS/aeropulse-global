@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AeroPulse Global — Live Urban Air Quality & Lakehouse Monitor</title>
+  <title>AeroPulse HCMC — All 22 Districts Air Quality &amp; Lakehouse Monitor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -16,8 +16,8 @@
       <div class="brand">
         <div class="brand-dot"></div>
         <div>
-          <span class="brand-name">AeroPulse Global</span>
-          <span class="brand-tag" data-i18n="subtitle">Urban Air Telemetry &amp; Lakehouse</span>
+          <span class="brand-name">AeroPulse HCMC</span>
+          <span class="brand-tag" data-i18n="subtitle">Ho Chi Minh City · All 22 Districts Lakehouse</span>
         </div>
       </div>
 
@@ -53,16 +53,33 @@
     <section id="panel-live" class="tab-panel">
       <div class="section-header">
         <div>
-          <h1 data-i18n="heroTitle">Hyper-Local Air Quality &amp; Cleanest Outdoor Hours</h1>
+          <h1 data-i18n="heroTitle">Ho Chi Minh City Air Quality — All 22 Districts</h1>
           <p class="muted" data-i18n="heroDesc">
-            Live hourly PM2.5, US AQI, and 24-hour running suitability scores powered by Apache Iceberg + dbt Core.
+            Live hourly PM2.5, US AQI, and 24-hour running suitability scores across every district in HCMC.
           </p>
         </div>
-        <div class="region-filters" role="group" aria-label="Region filter">
-          <button class="filter-btn active" data-region="ALL" data-i18n="filterAll">All (10)</button>
-          <button class="filter-btn" data-region="Vietnam" data-i18n="filterVn">Vietnam (6)</button>
-          <button class="filter-btn" data-region="Global" data-i18n="filterGlobal">Global (4)</button>
+        <div class="controls-bar">
+          <input
+            id="district-search"
+            class="search-input"
+            type="search"
+            placeholder="Search district (e.g. District 7, Thu Duc)..."
+            aria-label="Search HCMC district"
+          />
         </div>
+      </div>
+
+      <div class="filter-strip">
+        <div class="region-filters" role="group" aria-label="HCMC sub-region filter">
+          <button class="filter-btn active" data-region="ALL" data-i18n="filterAll">All (22)</button>
+          <button class="filter-btn" data-region="Central" data-i18n="filterCentral">Central (7)</button>
+          <button class="filter-btn" data-region="East" data-i18n="filterEast">East · Thu Duc (1)</button>
+          <button class="filter-btn" data-region="South" data-i18n="filterSouth">South (3)</button>
+          <button class="filter-btn" data-region="West" data-i18n="filterWest">West (5)</button>
+          <button class="filter-btn" data-region="North" data-i18n="filterNorth">North (3)</button>
+          <button class="filter-btn" data-region="Suburban" data-i18n="filterSuburban">Suburban (3)</button>
+        </div>
+        <div id="hcmc-summary-strip" class="summary-strip"></div>
       </div>
 
       <div id="zone-grid" class="zone-grid"></div>
@@ -198,7 +215,7 @@
           <div class="lineage-node">
             <span class="node-tag">INGEST</span>
             <strong>Open-Meteo / OpenAQ</strong>
-            <span class="small muted">10 zones · 6 cities · Retry/Backoff</span>
+            <span class="small muted">22 HCMC districts · 2 Batch Calls</span>
           </div>
           <span class="arrow">→</span>
           <div class="lineage-node">

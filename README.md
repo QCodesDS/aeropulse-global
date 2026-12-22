@@ -6,7 +6,7 @@
 🌐 **Live Public Dashboard (EN / VI · Auto-refreshed every 2h · 0 USD/month):**  
 👉 **https://qcodesds.github.io/aeropulse-global/**
 
-**AeroPulse Global** is a production-grade, **0-cost Dual-Mode Data Engineering Lakehouse** built to solve a real daily problem for runners, parents, and commuters across **10 hyper-local urban zones in 6 Global & Vietnam cities** (*Hanoi: Cau Giay / Hoan Kiem / Tay Ho · Ho Chi Minh City: District 1 / Thu Duc / Binh Thanh · Singapore · Tokyo · London · New York*).
+**AeroPulse HCMC** (`aeropulse-global`) is a production-grade, **0-cost Dual-Mode Data Engineering Lakehouse** built for runners, parents, and commuters across **all 22 administrative districts of Ho Chi Minh City** (*16 Urban Districts + Thu Duc City + 5 Suburban Counties*, fetched in just **2 Open-Meteo Multi-Coordinate Batch HTTP calls**).
 
 It unifies **3 modern Data Engineering pillars** in one clean, test-verified repository:
 1. **Open Lakehouse & Data Quality Reliability:** Live multi-city ingestion → Pydantic Data Contracts + Same-City Spatial Anomaly Quarantine (DLQ) → Idempotent **Apache Iceberg v2** (Bronze / Silver / Quarantine) → **dbt Core** Kimball Star Schema + **SCD Type 2 (`dbt snapshot`)** + **32 automated `dbt tests`**.
@@ -19,7 +19,7 @@ It unifies **3 modern Data Engineering pillars** in one clean, test-verified rep
 
 ```mermaid
 flowchart LR
-    API["Open-Meteo & OpenAQ<br/>(10 Zones · 6 Cities)"] --> ING["Pydantic Contracts<br/>+ Spatial Cross-Check"]
+    API["Open-Meteo & OpenAQ<br/>(22 HCMC Districts · 2 Batch Calls)"] --> ING["Pydantic Contracts<br/>+ Spatial Cross-Check"]
     ING -- "Valid (SHA-256 Dedup)" --> SLV["Apache Iceberg v2<br/>Bronze / Silver"]
     ING -- "Glitch / Spike" --> DLQ["Iceberg Quarantine (DLQ)"]
 

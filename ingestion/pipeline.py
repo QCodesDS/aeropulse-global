@@ -22,23 +22,23 @@ console = Console()
 
 
 def _build_synthetic_faulty_records(batch_id: str) -> list[dict[str, Any]]:
-    """Generate realistic faulty sensor payloads to verify Data Contracts & Quarantine."""
+    """Generate realistic faulty sensor payloads across HCMC districts to test Quarantine."""
     now_utc = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
-    hanoi_cg = MONITORED_ZONES[0]
-    hanoi_hk = MONITORED_ZONES[1]
-    hanoi_th = MONITORED_ZONES[2]
+    z1 = MONITORED_ZONES[0]  # District 1
+    z2 = MONITORED_ZONES[1]  # District 3
+    z3 = MONITORED_ZONES[2]  # District 4
 
     return [
         # 1. Negative PM2.5 sensor glitch
         {
-            "record_id": compute_record_id("open_meteo", hanoi_cg.zone_id, now_utc) + "_neg",
+            "record_id": compute_record_id("open_meteo", z1.zone_id, now_utc) + "_neg",
             "source": "open_meteo",
-            "zone_id": hanoi_cg.zone_id,
-            "city": hanoi_cg.city,
-            "district": hanoi_cg.district,
+            "zone_id": z1.zone_id,
+            "city": z1.city,
+            "district": z1.district,
             "country_code": "VN",
-            "latitude": hanoi_cg.latitude,
-            "longitude": hanoi_cg.longitude,
+            "latitude": z1.latitude,
+            "longitude": z1.longitude,
             "observed_at_utc": now_utc,
             "observed_date": now_utc.date(),
             "pm25": -42.5,
@@ -50,14 +50,14 @@ def _build_synthetic_faulty_records(batch_id: str) -> list[dict[str, Any]]:
         },
         # 2. Optical sensor particle physics breach (PM2.5 = 240 while PM10 = 40)
         {
-            "record_id": compute_record_id("open_meteo", hanoi_hk.zone_id, now_utc) + "_phys",
+            "record_id": compute_record_id("open_meteo", z2.zone_id, now_utc) + "_phys",
             "source": "open_meteo",
-            "zone_id": hanoi_hk.zone_id,
-            "city": hanoi_hk.city,
-            "district": hanoi_hk.district,
+            "zone_id": z2.zone_id,
+            "city": z2.city,
+            "district": z2.district,
             "country_code": "VN",
-            "latitude": hanoi_hk.latitude,
-            "longitude": hanoi_hk.longitude,
+            "latitude": z2.latitude,
+            "longitude": z2.longitude,
             "observed_at_utc": now_utc,
             "observed_date": now_utc.date(),
             "pm25": 240.0,
@@ -69,14 +69,14 @@ def _build_synthetic_faulty_records(batch_id: str) -> list[dict[str, Any]]:
         },
         # 3. Complete sensor dropout (all core AQ fields null)
         {
-            "record_id": compute_record_id("open_meteo", hanoi_th.zone_id, now_utc) + "_null",
+            "record_id": compute_record_id("open_meteo", z3.zone_id, now_utc) + "_null",
             "source": "open_meteo",
-            "zone_id": hanoi_th.zone_id,
-            "city": hanoi_th.city,
-            "district": hanoi_th.district,
+            "zone_id": z3.zone_id,
+            "city": z3.city,
+            "district": z3.district,
             "country_code": "VN",
-            "latitude": hanoi_th.latitude,
-            "longitude": hanoi_th.longitude,
+            "latitude": z3.latitude,
+            "longitude": z3.longitude,
             "observed_at_utc": now_utc,
             "observed_date": now_utc.date(),
             "pm25": None,

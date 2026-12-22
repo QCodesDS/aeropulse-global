@@ -1,15 +1,23 @@
 const I18N = {
   en: {
-    subtitle: "Urban Air Telemetry & Lakehouse",
+    subtitle: "Ho Chi Minh City · All 22 Districts Lakehouse",
     tabLive: "Live Air & Running Advisor",
     tabDq: "Data Quality & Lakehouse Monitor",
     tabProduct: "Product Analytics & CDC",
-    heroTitle: "Hyper-Local Air Quality & Cleanest Outdoor Hours",
+    heroTitle: "Ho Chi Minh City Air Quality — All 22 Districts",
     heroDesc:
-      "Live hourly PM2.5, US AQI, and 24-hour running suitability scores powered by Apache Iceberg + dbt Core.",
-    filterAll: "All (10)",
-    filterVn: "Vietnam (6)",
-    filterGlobal: "Global (4)",
+      "Live hourly PM2.5, US AQI, and 24-hour running suitability scores across all 16 districts, Thu Duc City & 5 counties.",
+    filterAll: "All (22)",
+    filterCentral: "Central (7)",
+    filterEast: "East · Thu Duc (1)",
+    filterSouth: "South (3)",
+    filterWest: "West (5)",
+    filterNorth: "North (3)",
+    filterSuburban: "Suburban (3)",
+    searchPlaceholder: "Search district (e.g. District 7, Thu Duc, Can Gio)...",
+    cleanestLabel: "Cleanest now:",
+    highestLabel: "Highest PM2.5:",
+    cityAvgLabel: "HCMC avg:",
     rolling24h: "24h Avg PM2.5",
     runningScore: "Outdoor Score",
     temperature: "Temperature",
@@ -83,16 +91,24 @@ const I18N = {
     },
   },
   vi: {
-    subtitle: "Dữ liệu Không khí & Lakehouse Đô thị",
+    subtitle: "TP. Hồ Chí Minh · Trọn bộ 22 Quận/Huyện Lakehouse",
     tabLive: "Không khí Live & Giờ Chạy bộ",
     tabDq: "Giám sát Chất lượng Dữ liệu & Lakehouse",
     tabProduct: "Product Analytics & Debezium CDC",
-    heroTitle: "Chất lượng Không khí Theo Quận & Khung giờ Chạy bộ Sạch nhất",
+    heroTitle: "Chất lượng Không khí TP.HCM — Trọn bộ 22 Quận / Huyện",
     heroDesc:
-      "Chỉ số PM2.5, US AQI theo giờ và gợi ý khung giờ vàng ra ngoài 24h tới từ Apache Iceberg + dbt Core.",
-    filterAll: "Tất cả (10)",
-    filterVn: "Việt Nam (6)",
-    filterGlobal: "Quốc tế (4)",
+      "Chỉ số PM2.5, US AQI theo giờ và khung giờ chạy bộ sạch nhất trên 16 Quận, TP. Thủ Đức & 5 Huyện ngoại thành.",
+    filterAll: "Tất cả (22)",
+    filterCentral: "Trung tâm (7)",
+    filterEast: "Khu Đông (1)",
+    filterSouth: "Khu Nam (3)",
+    filterWest: "Khu Tây (5)",
+    filterNorth: "Khu Bắc (3)",
+    filterSuburban: "Ngoại thành (3)",
+    searchPlaceholder: "Tìm quận/huyện (vd: Quận 7, Thủ Đức, Gò Vấp, Cần Giờ)...",
+    cleanestLabel: "Sạch nhất hiện tại:",
+    highestLabel: "Bụi mịn cao nhất:",
+    cityAvgLabel: "TB toàn TP.HCM:",
     rolling24h: "TB 24h PM2.5",
     runningScore: "Điểm Chạy bộ",
     temperature: "Nhiệt độ",
@@ -169,12 +185,21 @@ const I18N = {
 
 const state = {
   payload: null,
-  lang: "en",
+  lang: "vi",
   region: "ALL",
-  selectedZoneId: "vn-hanoi-cau-giay",
+  searchQuery: "",
+  selectedZoneId: "hcmc-district-1",
   chartMetric: "pm25",
   chartInstance: null,
 };
+
+function districtLabel(z) {
+  return state.lang === "vi" ? z.district_vi || z.district : z.district;
+}
+
+function cityLabel() {
+  return state.lang === "vi" ? "TP. Hồ Chí Minh" : "Ho Chi Minh City";
+}
 
 function t(key) {
   return I18N[state.lang][key] || key;
@@ -189,6 +214,10 @@ function applyTranslations() {
   });
   document.getElementById("lang-en").classList.toggle("active", state.lang === "en");
   document.getElementById("lang-vi").classList.toggle("active", state.lang === "vi");
+  const searchEl = document.getElementById("district-search");
+  if (searchEl) {
+    searchEl.placeholder = t("searchPlaceholder");
+  }
   if (state.payload) {
     renderAll();
   }
@@ -209,9 +238,31 @@ function renderAll() {
 
 function renderZoneGrid() {
   const grid = document.getElementById("zone-grid");
-  const items = state.payload.latest.filter(
-    (z) => state.region === "ALL" || z.region === state.region
-  );
+  const summaryEl = document.getElementById("hcmc-summary-strip");
+  const allZones = state.payload.latest || [];
+
+  // Citywide HCMC highlight chips (cleanest, highest PM2.5, city average)
+  const validPm = allZones.filter((z) => z.pm25 !== null && z.pm25 !== undefined);
+  if (summaryEl && validPm.length > 0) {
+    const sorted = [...validPm].sort((a, b) => a.pm25 - b.pm25);
+    const cleanest = sorted[0];
+    const highest = sorted[sorted.length - 1];
+    const avgPm = (validPm.reduce((s, z) => s + Number(z.pm25), 0) / validPm.length).toFixed(1);
+    summaryEl.innerHTML = `
+      <span class="summary-chip">${t("cityAvgLabel")} <strong class="mono">${avgPm} µg/m³</strong></span>
+      <span class="summary-chip">🟢 ${t("cleanestLabel")} <strong>${districtLabel(cleanest)}</strong> (<span class="mono">${cleanest.pm25}</span>)</span>
+      <span class="summary-chip">🟠 ${t("highestLabel")} <strong>${districtLabel(highest)}</strong> (<span class="mono">${highest.pm25}</span>)</span>
+    `;
+  }
+
+  const q = state.searchQuery.trim().toLowerCase();
+  const items = allZones.filter((z) => {
+    const matchesRegion = state.region === "ALL" || z.region === state.region;
+    if (!matchesRegion) return false;
+    if (!q) return true;
+    const hay = `${z.district} ${z.district_vi || ""} ${z.region}`.toLowerCase();
+    return hay.includes(q);
+  });
 
   if (!items.some((z) => z.zone_id === state.selectedZoneId) && items.length > 0) {
     state.selectedZoneId = items[0].zone_id;
@@ -224,8 +275,8 @@ function renderZoneGrid() {
         <button class="zone-card ${selectedClass}" data-zone="${z.zone_id}" type="button">
           <div class="zone-card-top">
             <div>
-              <span class="zone-city">${z.city} · ${z.country_code}</span>
-              <span class="zone-district">${z.district}</span>
+              <span class="zone-city">${z.region} · HCMC</span>
+              <span class="zone-district">${districtLabel(z)}</span>
             </div>
             <span class="aqi-chip" style="background:${z.aqi_color_hex}">AQI ${z.us_aqi ?? "-"}</span>
           </div>
@@ -253,8 +304,8 @@ function renderSpotlight() {
   const z = state.payload.latest.find((x) => x.zone_id === state.selectedZoneId);
   if (!z) return;
 
-  document.getElementById("spot-country-badge").textContent = `${z.region.toUpperCase()} · ${z.country_code}`;
-  document.getElementById("spot-title").textContent = `${z.city} — ${z.district}`;
+  document.getElementById("spot-country-badge").textContent = `${z.region.toUpperCase()} · HCMC`;
+  document.getElementById("spot-title").textContent = `${cityLabel()} — ${districtLabel(z)}`;
   const localTs = (z.observed_at_local || "").slice(0, 16).replace("T", " ");
   document.getElementById("spot-observed").textContent = `${t("observedAt")} ${localTs}`;
 
@@ -317,7 +368,7 @@ function renderChart() {
   const metric = state.chartMetric;
 
   document.getElementById("chart-title").textContent = z
-    ? `${z.city} (${z.district}) — 48h ${metric.toUpperCase()}`
+    ? `${districtLabel(z)} (${cityLabel()}) — 48h ${metric.toUpperCase()}`
     : "48h Trend";
 
   const labels = series.map((r) => (r.observed_at_local || "").slice(5, 16).replace("T", " "));
@@ -426,7 +477,7 @@ function renderDqPanel() {
       const slaClass = r.sla_status === "HEALTHY" ? "badge-ok" : "badge-warn";
       return `
         <tr>
-          <td><strong>${r.city}</strong> · ${r.district}</td>
+          <td><strong>${districtLabel(r)}</strong> <span class="muted small">(${r.region})</span></td>
           <td class="mono">${r.clean_records}</td>
           <td class="mono">${r.quarantined_records}</td>
           <td class="mono">${r.quality_pass_rate_pct}%</td>
@@ -581,6 +632,14 @@ function wireEvents() {
       });
     });
   });
+
+  const searchInput = document.getElementById("district-search");
+  if (searchInput) {
+    searchInput.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value || "";
+      renderZoneGrid();
+    });
+  }
 
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {

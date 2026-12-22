@@ -16,6 +16,7 @@ select
     z.zone_id,
     z.city,
     z.district,
+    z.district_vi,
     z.country_code,
     z.region,
     z.total_records,

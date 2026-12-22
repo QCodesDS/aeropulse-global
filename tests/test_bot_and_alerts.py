@@ -13,24 +13,25 @@ from bot.repository import OLTPRepository
 from bot.telegram_bot import handle_update
 
 
-def _sample_gold_payload(pm25_hanoi: float = 68.5, us_aqi_hanoi: int = 158) -> dict[str, Any]:
+def _sample_gold_payload(pm25_d1: float = 68.5, us_aqi_d1: int = 158) -> dict[str, Any]:
     return {
         "meta": {"generated_at_utc": "2026-12-22T06:00:00+00:00"},
         "latest": [
             {
-                "zone_id": "vn-hanoi-cau-giay",
-                "city": "Hanoi",
-                "district": "Cau Giay",
+                "zone_id": "hcmc-district-1",
+                "city": "Ho Chi Minh City",
+                "district": "District 1",
+                "district_vi": "Quận 1",
                 "country_code": "VN",
-                "region": "Vietnam",
+                "region": "Central",
                 "observed_at_utc": "2026-12-21T23:00:00+00:00",
                 "observed_at_local": "2026-12-22T06:00:00",
                 "local_hour": 6,
-                "pm25": pm25_hanoi,
+                "pm25": pm25_d1,
                 "pm10": 82.0,
-                "us_aqi": us_aqi_hanoi,
-                "temperature_c": 16.5,
-                "relative_humidity_pct": 64,
+                "us_aqi": us_aqi_d1,
+                "temperature_c": 28.5,
+                "relative_humidity_pct": 68,
                 "wind_speed_kmh": 8.0,
                 "aqi_category": "Unhealthy",
                 "running_score": 28,
@@ -38,21 +39,21 @@ def _sample_gold_payload(pm25_hanoi: float = 68.5, us_aqi_hanoi: int = 158) -> d
             }
         ],
         "running_windows_by_zone": {
-            "vn-hanoi-cau-giay": [
+            "hcmc-district-1": [
                 {
-                    "local_window_label": "14:00 - 15:00",
+                    "local_window_label": "06:00 - 07:00",
                     "pm25": 24.0,
                     "us_aqi": 76,
-                    "temperature_c": 21.0,
-                    "running_score": 66,
+                    "temperature_c": 26.0,
+                    "running_score": 72,
                     "window_type": "RECOMMENDED",
                 },
                 {
-                    "local_window_label": "07:00 - 08:00",
+                    "local_window_label": "14:00 - 15:00",
                     "pm25": 79.0,
                     "us_aqi": 163,
                     "aqi_category": "Unhealthy",
-                    "temperature_c": 17.0,
+                    "temperature_c": 33.0,
                     "running_score": 12,
                     "window_type": "AVOID_PEAK",
                 },
@@ -101,13 +102,13 @@ def test_full_telegram_user_lifecycle_and_events(tmp_path: Path) -> None:
     assert action == "language_set:vi"
     assert repo.get_user(101).language_code == "vi"
 
-    # 3. Subscribe to Hanoi - Cau Giay
+    # 2b. Tap Central area in 2-step HCMC menu
     action = handle_update(
         {
             "callback_query": {
-                "id": "cb2",
-                "from": {"id": 101, "username": "runner_hn"},
-                "data": "sub:vn-hanoi-cau-giay",
+                "id": "cb_area",
+                "from": {"id": 101, "username": "runner_hcmc"},
+                "data": "area:Central",
             }
         },
         repo,
@@ -115,14 +116,30 @@ def test_full_telegram_user_lifecycle_and_events(tmp_path: Path) -> None:
         _send,
         _ack,
     )
-    assert action == "subscribed:vn-hanoi-cau-giay"
+    assert action == "area_selected:Central"
+
+    # 3. Subscribe to HCMC - District 1
+    action = handle_update(
+        {
+            "callback_query": {
+                "id": "cb2",
+                "from": {"id": 101, "username": "runner_hcmc"},
+                "data": "sub:hcmc-district-1",
+            }
+        },
+        repo,
+        gold,
+        _send,
+        _ack,
+    )
+    assert action == "subscribed:hcmc-district-1"
     subs = repo.list_active_subscriptions(user_id=101)
     assert len(subs) == 1
     assert subs[0].pm25_threshold == 35.0
 
     # 4. Customize PM2.5 threshold
     action = handle_update(
-        {"message": {"from": {"id": 101, "username": "runner_hn"}, "text": "/threshold 25"}},
+        {"message": {"from": {"id": 101, "username": "runner_hcmc"}, "text": "/threshold 25"}},
         repo,
         gold,
         _send,
@@ -133,7 +150,7 @@ def test_full_telegram_user_lifecycle_and_events(tmp_path: Path) -> None:
 
     # 5. Request live /now report
     action = handle_update(
-        {"message": {"from": {"id": 101, "username": "runner_hn"}, "text": "/now"}},
+        {"message": {"from": {"id": 101, "username": "runner_hcmc"}, "text": "/now"}},
         repo,
         gold,
         _send,
@@ -141,7 +158,7 @@ def test_full_telegram_user_lifecycle_and_events(tmp_path: Path) -> None:
     )
     assert action == "now_sent"
     assert "68.5 µg/m³" in sent[-1][1]
-    assert "14:00 - 15:00" in sent[-1][1]
+    assert "06:00 - 07:00" in sent[-1][1]
 
     # 6. Pause alerts with /stop
     action = handle_update(
@@ -161,24 +178,24 @@ def test_full_telegram_user_lifecycle_and_events(tmp_path: Path) -> None:
 
 def test_alert_dispatch_idempotency_cooldown_and_feedback(tmp_path: Path) -> None:
     repo = OLTPRepository(sqlite_path=tmp_path / "alerts.db")
-    repo.upsert_user(user_id=202, username="parent_hn", language_code="vi")
-    # 06:00 Hanoi (+7) == 23:00 UTC previous day
+    repo.upsert_user(user_id=202, username="parent_hcmc", language_code="vi")
+    # 06:00 HCMC (+7) == 23:00 UTC previous day
     repo.upsert_subscription(
         user_id=202,
-        zone_id="vn-hanoi-cau-giay",
-        city="Hanoi",
+        zone_id="hcmc-district-1",
+        city="Ho Chi Minh City",
         pm25_threshold=35.0,
         daily_digest_hour=6,
     )
 
-    gold = _sample_gold_payload(pm25_hanoi=68.5, us_aqi_hanoi=158)
+    gold = _sample_gold_payload(pm25_d1=68.5, us_aqi_d1=158)
     delivered: list[tuple[int, str, dict | None]] = []
 
     def _mock_sender(chat_id: int, text: str, markup: dict | None) -> bool:
         delivered.append((chat_id, text, markup))
         return True
 
-    # Run 1 at 23:00 UTC (= 06:00 Hanoi local): triggers 1 morning digest + 1 PM2.5 spike alert
+    # Run 1 at 23:00 UTC (= 06:00 HCMC local): triggers 1 morning digest + 1 PM2.5 spike alert
     t0 = datetime(2026, 12, 21, 23, 5, tzinfo=UTC)
     stats1 = dispatch_alerts(repo, gold, _mock_sender, now_utc=t0, spike_cooldown_hours=3)
     assert stats1.morning_digests_sent == 1
@@ -193,7 +210,7 @@ def test_alert_dispatch_idempotency_cooldown_and_feedback(tmp_path: Path) -> Non
 
     # Run 3 after 1 hour (still inside 3-hour spike cooldown): still 0 spikes sent
     t1 = t0 + timedelta(hours=1)
-    gold_next_hour = _sample_gold_payload(pm25_hanoi=75.0, us_aqi_hanoi=161)
+    gold_next_hour = _sample_gold_payload(pm25_d1=75.0, us_aqi_d1=161)
     gold_next_hour["latest"][0]["observed_at_utc"] = "2026-12-22T00:00:00+00:00"
     stats3 = dispatch_alerts(
         repo, gold_next_hour, _mock_sender, now_utc=t1, spike_cooldown_hours=3
@@ -203,7 +220,7 @@ def test_alert_dispatch_idempotency_cooldown_and_feedback(tmp_path: Path) -> Non
 
     # Run 4 after 4 hours (cooldown expired + new observed bucket): spike alert allowed again!
     t2 = t0 + timedelta(hours=4)
-    gold_later = _sample_gold_payload(pm25_hanoi=82.0, us_aqi_hanoi=165)
+    gold_later = _sample_gold_payload(pm25_d1=82.0, us_aqi_d1=165)
     gold_later["latest"][0]["observed_at_utc"] = "2026-12-22T03:00:00+00:00"
     stats4 = dispatch_alerts(repo, gold_later, _mock_sender, now_utc=t2, spike_cooldown_hours=3)
     assert stats4.spike_alerts_sent == 1

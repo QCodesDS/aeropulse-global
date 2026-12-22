@@ -1,8 +1,9 @@
--- Kimball Dimension Table: Monitored Global & Vietnam Zones (current SCD Type 2 version)
+-- Kimball Dimension Table: All 22 HCMC Districts (current SCD Type 2 version)
 select
     zone_id,
     city,
     district,
+    district_vi,
     country_code,
     region,
     timezone,

@@ -4,7 +4,25 @@ from __future__ import annotations
 
 from typing import Any
 
-from ingestion.config import MONITORED_ZONES
+from ingestion.config import MONITORED_ZONES, SUB_REGIONS
+
+AREA_LABELS_VI = {
+    "Central": "🏙️ Trung tâm (7)",
+    "East": "🌅 Khu Đông · Thủ Đức (1)",
+    "South": "🌊 Khu Nam (3)",
+    "West": "🌇 Khu Tây (5)",
+    "North": "🧭 Khu Bắc (3)",
+    "Suburban": "🌿 Ngoại thành (3)",
+}
+
+AREA_LABELS_EN = {
+    "Central": "🏙️ Central (7)",
+    "East": "🌅 East · Thu Duc (1)",
+    "South": "🌊 South (3)",
+    "West": "🌇 West (5)",
+    "North": "🧭 North (3)",
+    "Suburban": "🌿 Suburban (3)",
+}
 
 AQI_EMOJI = {
     "Good": "🟢",
@@ -45,17 +63,37 @@ def language_keyboard() -> dict[str, Any]:
     }
 
 
-def zone_selection_keyboard(lang: str = "vi") -> dict[str, Any]:
+def area_selection_keyboard(lang: str = "vi") -> dict[str, Any]:
+    """Step 1 keyboard: pick one of Ho Chi Minh City's 6 sub-regions."""
+    labels = AREA_LABELS_VI if lang == "vi" else AREA_LABELS_EN
     rows: list[list[dict[str, str]]] = []
     current_row: list[dict[str, str]] = []
-    for z in MONITORED_ZONES:
-        label = f"{z.city} · {z.district}" if z.country_code == "VN" else f"🌐 {z.city}"
+    for area in SUB_REGIONS:
+        current_row.append({"text": labels[area], "callback_data": f"area:{area}"})
+        if len(current_row) == 2:
+            rows.append(current_row)
+            current_row = []
+    if current_row:
+        rows.append(current_row)
+    return {"inline_keyboard": rows}
+
+
+def zone_selection_keyboard(lang: str = "vi", sub_region: str | None = None) -> dict[str, Any]:
+    """Step 2 keyboard: pick a district inside the chosen HCMC sub-region (with Back button)."""
+    zones = [z for z in MONITORED_ZONES if sub_region is None or z.sub_region == sub_region]
+    rows: list[list[dict[str, str]]] = []
+    current_row: list[dict[str, str]] = []
+    for z in zones:
+        label = z.district_vi if lang == "vi" else z.district
         current_row.append({"text": label, "callback_data": f"sub:{z.zone_id}"})
         if len(current_row) == 2:
             rows.append(current_row)
             current_row = []
     if current_row:
         rows.append(current_row)
+    if sub_region is not None:
+        back_txt = "⬅️ Chọn khu vực khác" if lang == "vi" else "⬅️ Back to areas"
+        rows.append([{"text": back_txt, "callback_data": "area:back"}])
     return {"inline_keyboard": rows}
 
 
@@ -84,20 +122,19 @@ def feedback_keyboard(delivery_id: int, lang: str = "vi") -> dict[str, Any]:
 def format_welcome(lang: str, dashboard_url: str) -> str:
     if lang == "vi":
         return (
-            "🌬️ <b>Chào mừng đến với AeroPulse Global!</b>\n"
-            "Bot cảnh báo bụi mịn <b>PM2.5</b> theo quận & gợi ý "
-            "<b>khung giờ chạy bộ sạch nhất</b> "
-            "(Hà Nội, TP.HCM & 4 thành phố quốc tế).\n\n"
-            "• Bấm chọn quận bên dưới để đăng ký nhận cảnh báo tự động.\n"
+            "🌬️ <b>Chào mừng đến với AeroPulse TP.HCM!</b>\n"
+            "Bot cảnh báo bụi mịn <b>PM2.5</b> cho trọn bộ <b>22 quận/huyện TP.HCM</b> & gợi ý "
+            "<b>khung giờ chạy bộ sạch nhất</b> mỗi ngày.\n\n"
+            "• Chọn khu vực bên dưới để đăng ký nhận cảnh báo theo quận.\n"
             "• Gõ /now để xem chỉ số live ngay lập tức.\n"
             "• Gõ /threshold 35 để đổi ngưỡng cảnh báo PM2.5.\n"
             f"• Web Dashboard: {dashboard_url}"
         )
     return (
-        "🌬️ <b>Welcome to AeroPulse Global!</b>\n"
+        "🌬️ <b>Welcome to AeroPulse Ho Chi Minh City!</b>\n"
         "Hyper-local <b>PM2.5</b> spike alerts &amp; <b>cleanest running window</b> advisor "
-        "(Hanoi, HCMC &amp; 4 global cities).\n\n"
-        "• Tap a zone below to subscribe to automated alerts.\n"
+        "covering all <b>22 districts of Ho Chi Minh City</b>.\n\n"
+        "• Pick an HCMC area below to choose your district.\n"
         "• Send /now for live metrics &amp; top outdoor hours.\n"
         "• Send /threshold 35 to customize your PM2.5 alert trigger.\n"
         f"• Live Dashboard: {dashboard_url}"
@@ -113,8 +150,12 @@ def format_live_zone_report(
 ) -> str:
     cat = snapshot.get("aqi_category", "Unknown")
     emoji = AQI_EMOJI.get(cat, "⚪")
-    city = snapshot.get("city", "")
-    district = snapshot.get("district", "")
+    city = "TP.HCM" if lang == "vi" else snapshot.get("city", "Ho Chi Minh City")
+    district = (
+        snapshot.get("district_vi") or snapshot.get("district", "")
+        if lang == "vi"
+        else snapshot.get("district", "")
+    )
     pm25 = snapshot.get("pm25", "-")
     us_aqi = snapshot.get("us_aqi", "-")
     rolling = snapshot.get("pm25_rolling_24h_avg", "-")

@@ -13,6 +13,7 @@ select
     zone_id,
     city,
     district,
+    district_vi,
     country_code,
     region,
     timezone,
