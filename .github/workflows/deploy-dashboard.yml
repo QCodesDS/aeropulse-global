@@ -39,11 +39,15 @@ jobs:
         run: uv run aeropulse-build --inject-anomalies
 
       - name: Dispatch Idempotent Telegram Alerts (when secrets configured)
-        if: ${{ secrets.TELEGRAM_BOT_TOKEN != '' && secrets.DATABASE_URL != '' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: uv run aeropulse-dispatch
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$DATABASE_URL" ]; then
+            uv run aeropulse-dispatch
+          else
+            echo "Skipping live Telegram alert dispatch (secrets not configured yet)."
+          fi
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
