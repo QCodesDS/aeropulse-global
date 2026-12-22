@@ -1,0 +1,354 @@
+"""Interactive Bilingual (EN/VN) Telegram Bot (Long-Polling + Serverless Webhook Compatible).
+
+Commands:
+  /start            - Onboarding & language selection
+  /subscribe        - Choose monitored district / global city
+  /now              - Live PM2.5, AQI & Top 3 running windows from dbt Gold Mart
+  /threshold <num>  - Set personal PM2.5 alert threshold (e.g. /threshold 35)
+  /stop             - Pause active subscriptions
+"""
+
+from __future__ import annotations
+
+import argparse
+import time
+from collections.abc import Callable
+from typing import Any
+
+import httpx
+import structlog
+
+from bot.gold_reader import get_zone_running_windows, get_zone_snapshot, load_gold_payload
+from bot.messages import (
+    format_live_zone_report,
+    format_welcome,
+    language_keyboard,
+    zone_selection_keyboard,
+)
+from bot.repository import OLTPRepository
+from ingestion.config import ZONE_BY_ID, get_settings
+
+logger = structlog.get_logger(__name__)
+
+SendFn = Callable[[int, str, dict[str, Any] | None], None]
+CallbackAckFn = Callable[[str, str | None], None]
+
+
+def handle_update(
+    update: dict[str, Any],
+    repo: OLTPRepository,
+    gold_payload: dict[str, Any],
+    send_message: SendFn,
+    answer_callback: CallbackAckFn | None = None,
+    dashboard_url: str = "https://qcodesds.github.io/aeropulse-global/",
+) -> str:
+    """Process a single Telegram Webhook or Long-Polling Update dict.
+
+    Returns an action code string for observability & testing.
+    """
+    # 1. Handle Inline Keyboard Button Callbacks
+    if "callback_query" in update:
+        cb = update["callback_query"]
+        cb_id = str(cb.get("id", ""))
+        from_user = cb.get("from", {})
+        user_id = int(from_user["id"])
+        username = from_user.get("username")
+        data = str(cb.get("data", ""))
+        user = repo.upsert_user(user_id=user_id, username=username)
+
+        if data.startswith("lang:"):
+            lang = data.split(":", 1)[1]
+            user = repo.upsert_user(user_id=user_id, username=username, language_code=lang)
+            repo.log_event(user_id, "language_selected", metadata={"language": lang})
+            if answer_callback:
+                answer_callback(cb_id, "Đã chọn Tiếng Việt" if lang == "vi" else "English selected")
+            send_message(
+                user_id,
+                format_welcome(lang, dashboard_url),
+                zone_selection_keyboard(lang),
+            )
+            return f"language_set:{lang}"
+
+        if data.startswith("sub:"):
+            zone_id = data.split(":", 1)[1]
+            zone = ZONE_BY_ID.get(zone_id)
+            if zone is None:
+                if answer_callback:
+                    answer_callback(cb_id, "Unknown zone")
+                return "unknown_zone"
+
+            repo.upsert_subscription(
+                user_id=user_id,
+                zone_id=zone.zone_id,
+                city=zone.city,
+                pm25_threshold=35.0,
+                daily_digest_hour=6,
+            )
+            repo.log_event(user_id, "zone_subscribed", zone_id=zone.zone_id)
+
+            ack_msg = (
+                f"Đã đăng ký {zone.city} · {zone.district}!"
+                if user.language_code == "vi"
+                else f"Subscribed to {zone.city} · {zone.district}!"
+            )
+            if answer_callback:
+                answer_callback(cb_id, ack_msg)
+
+            snapshot = get_zone_snapshot(gold_payload, zone.zone_id)
+            windows = get_zone_running_windows(gold_payload, zone.zone_id)
+            if snapshot:
+                header = (
+                    f"✅ <b>Đã bật cảnh báo: {zone.city} — {zone.district}</b> "
+                    "(Ngưỡng PM2.5: 35 µg/m³, bản tin sáng 06:00)"
+                    if user.language_code == "vi"
+                    else f"✅ <b>Subscribed: {zone.city} — {zone.district}</b> "
+                    "(PM2.5 alert: 35 µg/m³, morning digest: 06:00)"
+                )
+                send_message(
+                    user_id,
+                    format_live_zone_report(
+                        snapshot=snapshot,
+                        windows=windows,
+                        lang=user.language_code,
+                        dashboard_url=dashboard_url,
+                        header=header,
+                    ),
+                    None,
+                )
+            return f"subscribed:{zone.zone_id}"
+
+        if data.startswith("fb:"):
+            parts = data.split(":")
+            if len(parts) == 3:
+                delivery_id = int(parts[1])
+                rating = parts[2]
+                repo.record_feedback(delivery_id=delivery_id, user_id=user_id, rating=rating)
+                repo.log_event(
+                    user_id,
+                    "feedback_submitted",
+                    metadata={"delivery_id": delivery_id, "rating": rating},
+                )
+                ack = (
+                    "Cảm ơn phản hồi của bạn! 🙏"
+                    if user.language_code == "vi"
+                    else "Thanks for your feedback! 🙏"
+                )
+                if answer_callback:
+                    answer_callback(cb_id, ack)
+                return f"feedback:{rating}"
+
+        return "callback_ignored"
+
+    # 2. Handle Text Commands
+    message = update.get("message")
+    if not message or "text" not in message:
+        return "ignored"
+
+    from_user = message.get("from", {})
+    user_id = int(from_user["id"])
+    username = from_user.get("username")
+    tg_lang = "en" if str(from_user.get("language_code", "vi")).startswith("en") else "vi"
+    existing = repo.get_user(user_id)
+    user = repo.upsert_user(
+        user_id=user_id,
+        username=username,
+        language_code=existing.language_code if existing else tg_lang,
+    )
+
+    text = str(message["text"]).strip()
+    parts = text.split()
+    cmd = parts[0].lower().split("@")[0]
+
+    if cmd == "/start":
+        repo.log_event(user_id, "bot_started")
+        send_message(
+            user_id,
+            "🌐 Chọn ngôn ngữ / Choose your language:",
+            language_keyboard(),
+        )
+        return "started"
+
+    if cmd in {"/subscribe", "/zones"}:
+        prompt = (
+            "📍 Chọn quận / thành phố bạn muốn theo dõi bụi mịn & khung giờ chạy bộ:"
+            if user.language_code == "vi"
+            else "📍 Choose a district or global city to monitor:"
+        )
+        send_message(user_id, prompt, zone_selection_keyboard(user.language_code))
+        return "subscribe_menu"
+
+    if cmd == "/now":
+        subs = repo.list_active_subscriptions(user_id=user_id)
+        if not subs:
+            msg = (
+                "Bạn chưa đăng ký khu vực nào. Chọn quận bên dưới để xem ngay nhé!"
+                if user.language_code == "vi"
+                else "No active zone yet. Pick one below to get live metrics!"
+            )
+            send_message(user_id, msg, zone_selection_keyboard(user.language_code))
+            return "now_no_sub"
+
+        for sub in subs[:3]:
+            snapshot = get_zone_snapshot(gold_payload, sub.zone_id)
+            windows = get_zone_running_windows(gold_payload, sub.zone_id)
+            if snapshot:
+                send_message(
+                    user_id,
+                    format_live_zone_report(
+                        snapshot=snapshot,
+                        windows=windows,
+                        lang=user.language_code,
+                        dashboard_url=dashboard_url,
+                    ),
+                    None,
+                )
+        repo.log_event(user_id, "checked_now", zone_id=subs[0].zone_id)
+        return "now_sent"
+
+    if cmd == "/threshold":
+        if len(parts) < 2:
+            hint = (
+                "Cú pháp: <code>/threshold 35</code> (ngưỡng PM2.5 từ 5 đến 300 µg/m³)."
+                if user.language_code == "vi"
+                else "Usage: <code>/threshold 35</code> (PM2.5 trigger between 5 and 300 µg/m³)."
+            )
+            send_message(user_id, hint, None)
+            return "threshold_help"
+        try:
+            new_threshold = float(parts[1])
+            if not (5.0 <= new_threshold <= 300.0):
+                raise ValueError("out of range")
+        except ValueError:
+            err = (
+                "Ngưỡng không hợp lệ. Nhập số từ 5 đến 300 (ví dụ: <code>/threshold 35</code>)."
+                if user.language_code == "vi"
+                else "Invalid value. Use 5–300 (e.g. <code>/threshold 35</code>)."
+            )
+            send_message(user_id, err, None)
+            return "threshold_invalid"
+
+        updated = repo.update_user_threshold(user_id, new_threshold)
+        repo.log_event(
+            user_id,
+            "threshold_updated",
+            metadata={"pm25_threshold": new_threshold, "updated_rows": updated},
+        )
+        confirm = (
+            f"✅ Đã cập nhật ngưỡng cảnh báo PM2.5 thành <b>{new_threshold} µg/m³</b>."
+            if user.language_code == "vi"
+            else f"✅ Updated your PM2.5 spike alert threshold to <b>{new_threshold} µg/m³</b>."
+        )
+        send_message(user_id, confirm, None)
+        return "threshold_updated"
+
+    if cmd == "/stop":
+        count = repo.deactivate_user_subscriptions(user_id)
+        repo.log_event(user_id, "unsubscribed", metadata={"deactivated": count})
+        bye = (
+            "⏸️ Đã tạm dừng tất cả cảnh báo. Gõ /subscribe bất cứ lúc nào để bật lại!"
+            if user.language_code == "vi"
+            else "⏸️ All alerts paused. Send /subscribe anytime to resume!"
+        )
+        send_message(user_id, bye, None)
+        return "stopped"
+
+    help_text = (
+        "Lệnh hỗ trợ:\n• /start — Chọn ngôn ngữ\n• /subscribe — Chọn quận\n"
+        "• /now — Xem không khí & giờ chạy bộ live\n• /threshold 35 — Đổi ngưỡng PM2.5\n"
+        "• /stop — Tạm dừng cảnh báo"
+        if user.language_code == "vi"
+        else "Commands:\n• /start — Language\n• /subscribe — Pick zone\n"
+        "• /now — Live AQI & running windows\n• /threshold 35 — Set PM2.5 alert\n"
+        "• /stop — Pause alerts"
+    )
+    send_message(user_id, help_text, None)
+    return "help"
+
+
+def run_polling(bot_token: str) -> None:
+    """Run local long-polling bot loop for zero-infrastructure dev & testing."""
+    if not bot_token.strip():
+        raise SystemExit(
+            "TELEGRAM_BOT_TOKEN is empty. See bot/SETUP_TELEGRAM.md to create a free bot in 1 min."
+        )
+
+    settings = get_settings()
+    repo = OLTPRepository.from_settings(settings)
+    base_url = f"https://api.telegram.org/bot{bot_token.strip()}"
+    offset = 0
+
+    def _send(chat_id: int, text: str, reply_markup: dict[str, Any] | None = None) -> None:
+        payload: dict[str, Any] = {
+            "chat_id": chat_id,
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+        if reply_markup:
+            payload["reply_markup"] = reply_markup
+        with httpx.Client(timeout=15.0) as client:
+            client.post(f"{base_url}/sendMessage", json=payload).raise_for_status()
+
+    def _ack(cb_id: str, text: str | None = None) -> None:
+        body: dict[str, Any] = {"callback_query_id": cb_id}
+        if text:
+            body["text"] = text
+        with httpx.Client(timeout=10.0) as client:
+            client.post(f"{base_url}/answerCallbackQuery", json=body)
+
+    logger.info("telegram_bot_polling_started")
+    with httpx.Client(timeout=35.0) as poll_client:
+        while True:
+            try:
+                resp = poll_client.get(
+                    f"{base_url}/getUpdates",
+                    params={"offset": offset, "timeout": 25},
+                )
+                resp.raise_for_status()
+                updates = resp.json().get("result", [])
+                if updates:
+                    gold_payload = load_gold_payload()
+                    for upd in updates:
+                        offset = int(upd["update_id"]) + 1
+                        action = handle_update(
+                            update=upd,
+                            repo=repo,
+                            gold_payload=gold_payload,
+                            send_message=_send,
+                            answer_callback=_ack,
+                            dashboard_url=settings.dashboard_url,
+                        )
+                        logger.info("telegram_update_handled", action=action)
+            except KeyboardInterrupt:
+                logger.info("telegram_bot_stopped_by_user")
+                break
+            except Exception as exc:
+                logger.error("telegram_polling_error", error=str(exc))
+                time.sleep(3)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="AeroPulse Global Telegram Bot")
+    parser.add_argument(
+        "--set-webhook",
+        type=str,
+        default="",
+        help="Register an HTTPS webhook URL (e.g. AWS Lambda Function URL) with Telegram",
+    )
+    args = parser.parse_args()
+    settings = get_settings()
+
+    if args.set_webhook:
+        if not settings.telegram_bot_token.strip():
+            raise SystemExit("TELEGRAM_BOT_TOKEN is required to set webhook.")
+        url = f"https://api.telegram.org/bot{settings.telegram_bot_token.strip()}/setWebhook"
+        resp = httpx.post(url, json={"url": args.set_webhook}, timeout=15.0)
+        resp.raise_for_status()
+        logger.info("telegram_webhook_configured", response=resp.json())
+        return
+
+    run_polling(settings.telegram_bot_token)
+
+
+if __name__ == "__main__":
+    main()

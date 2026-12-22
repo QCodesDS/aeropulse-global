@@ -160,6 +160,7 @@ def _run_dbt_command(subcommand: list[str], duckdb_path: Path) -> None:
     cmd = [
         str(dbt_bin),
         *subcommand,
+        "--no-send-anonymous-usage-stats",
         "--project-dir",
         str(DBT_DIR),
         "--profiles-dir",

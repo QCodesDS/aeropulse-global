@@ -137,6 +137,8 @@ class Settings(BaseSettings):
     aws_access_key_id: str = "minioadmin"
     aws_secret_access_key: str = "minioadmin123"
 
+    database_url: str = ""
+    local_oltp_sqlite_path: str = "data/oltp/aeropulse_app.db"
     postgres_host: str = "localhost"
     postgres_port: int = 5432
     postgres_db: str = "aeropulse"
@@ -145,10 +147,15 @@ class Settings(BaseSettings):
 
     openaq_api_key: str = ""
     telegram_bot_token: str = ""
+    dashboard_url: str = "https://qcodesds.github.io/aeropulse-global/"
 
     @property
     def warehouse_path(self) -> Path:
         return Path(self.local_warehouse_dir).resolve()
+
+    @property
+    def oltp_sqlite_path(self) -> Path:
+        return Path(self.local_oltp_sqlite_path).resolve()
 
 
 def get_settings() -> Settings:

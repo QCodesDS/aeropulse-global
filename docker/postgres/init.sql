@@ -43,8 +43,18 @@ CREATE TABLE IF NOT EXISTS app.user_feedback (
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS app.user_events (
+    event_id            BIGSERIAL PRIMARY KEY,
+    user_id             BIGINT NOT NULL REFERENCES app.users(user_id) ON DELETE CASCADE,
+    event_type          VARCHAR(48) NOT NULL,    -- 'bot_started' | 'language_selected' | 'zone_subscribed' | 'threshold_updated' | 'checked_now' | 'alert_sent' | 'feedback_submitted' | 'unsubscribed'
+    zone_id             VARCHAR(64),
+    metadata_json       TEXT NOT NULL DEFAULT '{}',
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Full replica identity ensures Debezium CDC emits complete before/after row payloads on UPDATE/DELETE
 ALTER TABLE app.users REPLICA IDENTITY FULL;
 ALTER TABLE app.alert_subscriptions REPLICA IDENTITY FULL;
 ALTER TABLE app.alert_deliveries REPLICA IDENTITY FULL;
 ALTER TABLE app.user_feedback REPLICA IDENTITY FULL;
+ALTER TABLE app.user_events REPLICA IDENTITY FULL;

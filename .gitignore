@@ -31,6 +31,7 @@ logs/
 transform/target/
 transform/dbt_packages/
 transform/logs/
+transform/.user.yml
 
 # Terraform
 infra/terraform/.terraform/

@@ -5,3 +5,6 @@ aeropulse_duckdb:
       type: duckdb
       path: "{{ env_var('AEROPULSE_DUCKDB_PATH', '../data/warehouse/aeropulse_dbt.duckdb') }}"
       threads: 4
+
+config:
+  send_anonymous_usage_stats: false
