@@ -340,8 +340,14 @@ function applyTechMode() {
     });
   }
   updateBrandHeader();
-  if (state.activeTab === "live" && state.mapInstance) {
-    setTimeout(() => state.mapInstance.invalidateSize(), 60);
+  if (state.activeTab === "live") {
+    setTimeout(() => {
+      if (!state.mapInstance && state.payload) {
+        renderMapMarkers(false);
+      } else if (state.mapInstance) {
+        state.mapInstance.invalidateSize();
+      }
+    }, 60);
   }
 }
 
@@ -385,6 +391,8 @@ function updateMapTiles() {
 
 function initMapIfNeeded() {
   if (state.mapInstance || typeof L === "undefined") return;
+  const panelLive = document.getElementById("panel-live");
+  if (panelLive && panelLive.classList.contains("hidden")) return;
   state.mapInstance = L.map("hcmc-leaflet-map", {
     center: HCMC_CENTER,
     zoom: HCMC_DEFAULT_ZOOM,
