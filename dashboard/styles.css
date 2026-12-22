@@ -355,6 +355,24 @@ body {
   margin-bottom: 6px;
 }
 
+.source-pill {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.source-pill.ground {
+  background: rgba(5, 150, 105, 0.12);
+  border-color: rgba(5, 150, 105, 0.35);
+  color: var(--green);
+}
+
 .hero-district-title {
   font-size: 1.75rem;
   font-weight: 800;

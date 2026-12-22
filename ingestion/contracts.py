@@ -36,7 +36,7 @@ class TelemetryRecord(BaseModel):
     """Strict Silver-layer Data Contract for urban air quality & micro-climate telemetry."""
 
     record_id: str
-    source: Literal["open_meteo", "openaq"]
+    source: Literal["open_meteo", "openaq", "waqi"]
     zone_id: str = Field(min_length=3, max_length=64)
     city: str = Field(min_length=2, max_length=64)
     district: str = Field(min_length=1, max_length=64)

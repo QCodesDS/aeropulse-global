@@ -211,6 +211,7 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
         for mart in (
             "dim_zone",
             "fct_aqi_hourly",
+            "mart_hcmc_fused_now",
             "mart_best_running_windows",
             "mart_zone_quality_sla",
             "mart_product_funnel",
@@ -244,32 +245,16 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
         latest_per_zone = _fetch_dicts(
             con,
             f"""
-            WITH ranked AS (
-                SELECT
-                    *,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY zone_id
-                        ORDER BY observed_at_utc DESC
-                    ) AS rn
-                FROM main_gold.fct_aqi_hourly
-                WHERE is_forecast = FALSE
-            )
             SELECT
                 zone_id, city, district, district_vi, country_code, region,
                 observed_at_utc, observed_at_local, local_hour,
-                ROUND(pm25, 1) AS pm25,
-                ROUND(pm10, 1) AS pm10,
-                us_aqi, eu_aqi,
-                ROUND(no2, 1) AS no2,
-                ROUND(ozone, 1) AS ozone,
-                ROUND(temperature_c, 1) AS temperature_c,
-                ROUND(relative_humidity_pct, 0) AS relative_humidity_pct,
-                ROUND(wind_speed_kmh, 1) AS wind_speed_kmh,
-                ROUND(COALESCE(precipitation_mm, 0.0), 1) AS precipitation_mm,
+                pm25, pm10, us_aqi, eu_aqi, no2, ozone,
+                temperature_c, relative_humidity_pct, wind_speed_kmh, precipitation_mm,
                 aqi_category, aqi_color_hex, running_score,
-                pm25_rolling_24h_avg, pm25_delta_prev_hour
-            FROM ranked
-            WHERE rn = 1
+                pm25_rolling_24h_avg, pm25_delta_prev_hour,
+                model_pm25, model_us_aqi,
+                data_source_type, source_station_name, source_distance_km
+            FROM main_gold.mart_hcmc_fused_now
             ORDER BY {region_order_sql}, district
             """,
         )
@@ -368,8 +353,11 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
             "generated_at_utc": generated_at_utc,
             "project": "AeroPulse HCMC",
             "city": "Ho Chi Minh City",
-            "architecture": "Apache Iceberg v2 -> DuckDB -> dbt Core -> Static Serving",
+            "architecture": "Apache Iceberg v2 -> DuckDB -> dbt Core -> Multi-Source Fusion",
             "total_zones": len(zones),
+            "ground_sensor_districts": sum(
+                1 for z in latest_per_zone if z.get("data_source_type") == "GROUND_SENSOR"
+            ),
             "total_clean_records": total_clean,
             "total_quarantined_records": total_quarantined,
             "overall_quality_pass_rate_pct": overall_pass_rate,

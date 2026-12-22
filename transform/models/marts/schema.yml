@@ -114,3 +114,19 @@ models:
           - not_null
           - accepted_values:
               values: ["morning_digest", "spike_alert"]
+
+  - name: mart_hcmc_fused_now
+    description: "Geospatial Haversine fusion of live WAQI/OpenAQ ground sensors (<=15 km) with Open-Meteo fallback across all 22 HCMC districts."
+    columns:
+      - name: zone_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('dim_zone')
+              field: zone_id
+      - name: data_source_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["GROUND_SENSOR", "SATELLITE_MODEL"]

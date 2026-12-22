@@ -79,6 +79,7 @@
               <span id="spot-area-badge" class="area-pill">--</span>
               <h1 id="spot-title" class="hero-district-title">Quận 1</h1>
               <p id="spot-observed" class="muted small">--</p>
+              <span id="spot-source-pill" class="source-pill">--</span>
             </div>
             <div id="spot-aqi-badge" class="aqi-hero-badge">
               <span class="aqi-num" id="spot-aqi-num">--</span>
@@ -307,6 +308,7 @@
           <h4 class="subhead">Downloadable Gold Mart Parquet Snapshots</h4>
           <div class="parquet-links">
             <a class="parquet-pill" href="./data/dim_zone.parquet" download>dim_zone.parquet</a>
+            <a class="parquet-pill" href="./data/mart_hcmc_fused_now.parquet" download>mart_hcmc_fused_now.parquet</a>
             <a class="parquet-pill" href="./data/fct_aqi_hourly.parquet" download>fct_aqi_hourly.parquet</a>
             <a class="parquet-pill" href="./data/mart_best_running_windows.parquet" download>mart_best_running_windows.parquet</a>
             <a class="parquet-pill" href="./data/mart_zone_quality_sla.parquet" download>mart_zone_quality_sla.parquet</a>
@@ -432,7 +434,7 @@
   <footer class="footer">
     <div class="container footer-inner">
       <span data-i18n="footerCredit">
-        Không Khí TP.HCM · Dữ liệu khí tượng &amp; không khí từ Open-Meteo (cập nhật mỗi 2 giờ)
+        Không Khí TP.HCM · Gộp dữ liệu trạm đo thực địa &amp; Open-Meteo (cập nhật mỗi giờ)
       </span>
       <div class="footer-actions">
         <button id="open-tech-btn" class="footer-tech-btn" type="button" data-i18n="footerTechBtn">

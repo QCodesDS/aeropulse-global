@@ -305,6 +305,7 @@ class Settings(BaseSettings):
     postgres_password: str = "aeropulse_dev_pass"
 
     openaq_api_key: str = ""
+    waqi_api_token: str = ""
     telegram_bot_token: str = ""
     dashboard_url: str = "https://qcodesds.github.io/aeropulse-global/"
 

@@ -1,6 +1,7 @@
 with silver as (
     select *
     from {{ source('raw_iceberg', 'silver_telemetry_clean') }}
+    where source = 'open_meteo'
 ),
 
 zones as (

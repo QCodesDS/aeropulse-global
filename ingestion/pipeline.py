@@ -13,6 +13,7 @@ from rich.table import Table
 
 from ingestion.collectors.open_meteo import collect_open_meteo
 from ingestion.collectors.openaq import collect_openaq
+from ingestion.collectors.waqi import collect_waqi
 from ingestion.config import MONITORED_ZONES, get_settings
 from ingestion.contracts import compute_record_id, validate_and_split_batch
 from lakehouse.iceberg_store import IcebergLakehouse, WriteMetrics
@@ -100,12 +101,13 @@ def run_pipeline(inject_anomalies: bool = False) -> WriteMetrics:
         zones_count=len(MONITORED_ZONES),
     )
 
-    # 1. Collect live telemetry from Open-Meteo (+ optional OpenAQ v3)
+    # 1. Collect live telemetry from Open-Meteo (+ optional WAQI & OpenAQ ground stations)
     bronze_om, raw_om = collect_open_meteo(batch_id=batch_id)
+    bronze_waqi, raw_waqi = collect_waqi(batch_id=batch_id, api_token=settings.waqi_api_token)
     bronze_oaq, raw_oaq = collect_openaq(batch_id=batch_id, api_key=settings.openaq_api_key)
 
-    all_bronze = bronze_om + bronze_oaq
-    all_raw = raw_om + raw_oaq
+    all_bronze = bronze_om + bronze_waqi + bronze_oaq
+    all_raw = raw_om + raw_waqi + raw_oaq
 
     if inject_anomalies:
         faulty = _build_synthetic_faulty_records(batch_id=batch_id)

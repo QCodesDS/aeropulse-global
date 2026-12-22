@@ -3,7 +3,7 @@
 [![CI — Python, dbt & Terraform](https://github.com/QCodesDS/aeropulse-global/actions/workflows/ci.yml/badge.svg)](https://github.com/QCodesDS/aeropulse-global/actions/workflows/ci.yml)
 [![Deploy Live Dashboard](https://github.com/QCodesDS/aeropulse-global/actions/workflows/deploy-dashboard.yml/badge.svg)](https://github.com/QCodesDS/aeropulse-global/actions/workflows/deploy-dashboard.yml)
 
-🌐 **Live Web App for Everyday HCMC Users (Light Mode · 22 Districts · VI/EN · 0 USD/mo):**  
+🌐 **Live Web App for Everyday HCMC Users (Light Mode · 22 Districts · Refreshed Hourly · 0 USD/mo):**  
 👉 **https://qcodesds.github.io/aeropulse-global/**
 
 🛠️ **Recruiter & Data Engineering Inspector View (Data Quality, Iceberg, Quarantine, Product Analytics & Debezium CDC):**  
@@ -99,3 +99,4 @@ Every major design trade-off is documented under `docs/decisions/`:
 - [ADR-003](docs/decisions/ADR-003-oltp-idempotent-alerting.md) — OLTP Schema Design, Idempotent Alert Delivery & Serverless Bot Architecture
 - [ADR-004](docs/decisions/ADR-004-debezium-cdc-stream-join-product-analytics.md) — Debezium PostgreSQL CDC, Stream-Table Join & Product Analytics Marts
 - [ADR-005](docs/decisions/ADR-005-aws-terraform-finops-security.md) — AWS Terraform IaC, Least-Privilege Security & FinOps Cost Guardrails
+- [ADR-006](docs/decisions/ADR-006-multi-source-geospatial-fusion.md) — Multi-Source Geospatial Fusion (WAQI Ground Sensors + Open-Meteo Forecast)

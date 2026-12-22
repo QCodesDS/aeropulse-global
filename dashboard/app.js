@@ -74,7 +74,11 @@ const I18N = {
     avoidSuffix: "— Nên hạn chế vận động mạnh ngoài trời.",
     dryWeather: "Khô ráo",
     rainWeather: "Có mưa",
-    footerCredit: "Không Khí TP.HCM · Dữ liệu khí tượng & không khí từ Open-Meteo (cập nhật mỗi 2 giờ)",
+    sourceGroundPrefix: "📡 Trạm đo thực địa:",
+    sourceDistSuffix: "km",
+    sourceAway: "cách",
+    sourceSatellite: "🛰️ Mô hình khí quyển (Open-Meteo)",
+    footerCredit: "Không Khí TP.HCM · Gộp trạm đo thực địa & Open-Meteo (cập nhật mỗi giờ)",
     footerTechBtn: "⚙️ Dành cho Kỹ sư / Tuyển dụng",
     noQuarantine: "0 bản ghi lỗi trong snapshot hiện tại — dữ liệu sạch.",
     advice: {
@@ -155,7 +159,11 @@ const I18N = {
     avoidSuffix: "— Best to limit intense outdoor exercise.",
     dryWeather: "Dry",
     rainWeather: "Light rain",
-    footerCredit: "AeroPulse HCMC · Weather & air data via Open-Meteo (refreshed every 2 hours)",
+    sourceGroundPrefix: "📡 Ground sensor:",
+    sourceDistSuffix: "km away",
+    sourceAway: "",
+    sourceSatellite: "🛰️ Atmospheric model (Open-Meteo)",
+    footerCredit: "AeroPulse HCMC · Multi-source ground sensors + Open-Meteo (refreshed hourly)",
     footerTechBtn: "⚙️ Engineering / Recruiter View",
     noQuarantine: "0 anomalies quarantined in current snapshot — all districts healthy.",
     advice: {
@@ -401,6 +409,22 @@ function renderSpotlight() {
   document.getElementById("spot-observed").textContent = `${t("measuredAt")} ${formatVnTime(
     z.observed_at_utc
   )}`;
+
+  const srcPill = document.getElementById("spot-source-pill");
+  if (srcPill) {
+    if (z.data_source_type === "GROUND_SENSOR") {
+      srcPill.className = "source-pill ground";
+      const dist = z.source_distance_km ?? "?";
+      const distTxt =
+        state.lang === "vi"
+          ? `(${t("sourceAway")} ${dist} ${t("sourceDistSuffix")})`
+          : `(${dist} ${t("sourceDistSuffix")})`;
+      srcPill.textContent = `${t("sourceGroundPrefix")} ${z.source_station_name || "WAQI"} ${distTxt}`;
+    } else {
+      srcPill.className = "source-pill";
+      srcPill.textContent = t("sourceSatellite");
+    }
+  }
 
   const aqiBadge = document.getElementById("spot-aqi-badge");
   aqiBadge.style.background = z.aqi_color_hex || "#059669";

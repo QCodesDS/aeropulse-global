@@ -225,6 +225,9 @@ def format_live_zone_report(
     us_aqi = snapshot.get("us_aqi", "-")
     temp = snapshot.get("temperature_c", "-")
     rain_mm = float(snapshot.get("precipitation_mm") or 0.0)
+    src_type = snapshot.get("data_source_type", "SATELLITE_MODEL")
+    src_name = snapshot.get("source_station_name", "Open-Meteo CAMS")
+    src_dist = snapshot.get("source_distance_km")
 
     recommended = [w for w in windows if w.get("window_type") == "RECOMMENDED"][:2]
     avoid = next((w for w in windows if w.get("window_type") == "AVOID_PEAK"), None)
@@ -232,12 +235,18 @@ def format_live_zone_report(
     if lang == "vi":
         cat_vi = CATEGORY_VI.get(cat, cat)
         rain_txt = f"Có mưa ({rain_mm:.1f}mm)" if rain_mm > 0.2 else "Khô ráo"
+        src_line = (
+            f"• Nguồn: 📡 Trạm đo thực địa ({src_name}, cách {src_dist} km)"
+            if src_type == "GROUND_SENSOR"
+            else "• Nguồn: 🛰️ Mô hình khí quyển (Open-Meteo)"
+        )
         title = header or f"{emoji} <b>TP.HCM — {district}</b>"
         advice = ADVICE_VI.get(cat, "")
         lines = [
             title,
             f"• Không khí: <b>{cat_vi}</b> (Bụi mịn PM2.5: <b>{pm25}</b> · AQI {us_aqi})",
             f"• Thời tiết: {temp}°C · {rain_txt}",
+            src_line,
             f"👉 <i>{advice}</i>",
         ]
         if recommended:
@@ -257,12 +266,18 @@ def format_live_zone_report(
         return "\n".join(lines)
 
     rain_txt = f"Rain ({rain_mm:.1f}mm)" if rain_mm > 0.2 else "Dry"
+    src_line = (
+        f"• Source: 📡 Ground sensor ({src_name}, {src_dist} km away)"
+        if src_type == "GROUND_SENSOR"
+        else "• Source: 🛰️ Atmospheric model (Open-Meteo)"
+    )
     title = header or f"{emoji} <b>Ho Chi Minh City — {district}</b>"
     advice = ADVICE_EN.get(cat, "")
     lines = [
         title,
         f"• Air quality: <b>{cat}</b> (PM2.5: <b>{pm25}</b> · AQI {us_aqi})",
         f"• Weather: {temp}°C · {rain_txt}",
+        src_line,
         f"👉 <i>{advice}</i>",
     ]
     if recommended:
