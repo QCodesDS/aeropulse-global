@@ -250,6 +250,15 @@ body {
   margin-bottom: 16px;
 }
 
+.panel-head > div:first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.windows-panel .panel-head {
+  flex-wrap: nowrap;
+}
+
 .panel-title {
   font-size: 1.02rem;
   font-weight: 700;

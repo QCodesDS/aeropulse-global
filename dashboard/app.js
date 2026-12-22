@@ -228,6 +228,7 @@ const state = {
   chartInstance: null,
   mapInstance: null,
   tileLayer: null,
+  refTileLayer: null,
   markersLayer: null,
 };
 
@@ -304,7 +305,7 @@ function applyTheme() {
 function updateBrandHeader() {
   const nameEl = document.getElementById("brand-name");
   const tagEl = document.getElementById("brand-tag");
-  if (state.techMode) {
+  if (state.techMode && state.activeTab !== "live") {
     nameEl.textContent = "AeroPulse HCMC";
     tagEl.textContent = "Engineering Inspector";
   } else {
@@ -370,22 +371,37 @@ function applyTranslations() {
 }
 
 /* ============================================================================
-   Interactive Leaflet Street Map (CartoDB Positron / Dark Matter — 0 USD)
+   Interactive Leaflet Street Map (Esri Light/Dark Gray Canvas — 0 USD, No Key)
    ============================================================================ */
 function updateMapTiles() {
   if (!state.mapInstance || typeof L === "undefined") return;
-  const tileUrl =
-    state.theme === "dark"
-      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-      : "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png";
+  const isDark = state.theme === "dark";
+  const baseUrl = isDark
+    ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+    : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+  const refUrl = isDark
+    ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+    : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+
   if (state.tileLayer) {
     state.mapInstance.removeLayer(state.tileLayer);
   }
-  state.tileLayer = L.tileLayer(tileUrl, {
-    attribution: "&copy; OpenStreetMap &copy; CARTO",
-    subdomains: "abcd",
-    maxZoom: 16,
+  if (state.refTileLayer) {
+    state.mapInstance.removeLayer(state.refTileLayer);
+  }
+
+  state.tileLayer = L.tileLayer(baseUrl, {
+    attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+    maxZoom: 15,
     minZoom: 9,
+    zIndex: 1,
+  }).addTo(state.mapInstance);
+
+  state.refTileLayer = L.tileLayer(refUrl, {
+    maxZoom: 15,
+    minZoom: 9,
+    opacity: isDark ? 0.92 : 0.88,
+    zIndex: 2,
   }).addTo(state.mapInstance);
 }
 
