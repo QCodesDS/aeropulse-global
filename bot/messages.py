@@ -228,6 +228,7 @@ def format_live_zone_report(
     src_type = snapshot.get("data_source_type", "SATELLITE_MODEL")
     src_name = snapshot.get("source_station_name", "Open-Meteo CAMS")
     src_dist = snapshot.get("source_distance_km")
+    stations_used = int(snapshot.get("stations_used_count") or 0)
 
     recommended = [w for w in windows if w.get("window_type") == "RECOMMENDED"][:2]
     avoid = next((w for w in windows if w.get("window_type") == "AVOID_PEAK"), None)
@@ -235,11 +236,15 @@ def format_live_zone_report(
     if lang == "vi":
         cat_vi = CATEGORY_VI.get(cat, cat)
         rain_txt = f"Có mưa ({rain_mm:.1f}mm)" if rain_mm > 0.2 else "Khô ráo"
-        src_line = (
-            f"• Nguồn: 📡 Trạm đo thực địa ({src_name}, cách {src_dist} km)"
-            if src_type == "GROUND_SENSOR"
-            else "• Nguồn: 🛰️ Vệ tinh ECMWF CAMS (chưa có trạm mặt đất trong 15 km)"
-        )
+        if src_type == "GROUND_SENSOR" and stations_used >= 2:
+            src_line = (
+                f"• Nguồn: 📡 Gộp {stations_used} trạm đo quanh khu vực "
+                f"(gần nhất: {src_name}, {src_dist} km)"
+            )
+        elif src_type == "GROUND_SENSOR":
+            src_line = f"• Nguồn: 📡 Trạm đo thực địa ({src_name}, cách {src_dist} km)"
+        else:
+            src_line = "• Nguồn: 🛰️ Vệ tinh ECMWF CAMS (chưa có trạm mặt đất trong 15 km)"
         title = header or f"{emoji} <b>TP.HCM — {district}</b>"
         advice = ADVICE_VI.get(cat, "")
         lines = [
@@ -266,11 +271,15 @@ def format_live_zone_report(
         return "\n".join(lines)
 
     rain_txt = f"Rain ({rain_mm:.1f}mm)" if rain_mm > 0.2 else "Dry"
-    src_line = (
-        f"• Source: 📡 Ground sensor ({src_name}, {src_dist} km away)"
-        if src_type == "GROUND_SENSOR"
-        else "• Source: 🛰️ ECMWF CAMS satellite (no ground station within 15 km)"
-    )
+    if src_type == "GROUND_SENSOR" and stations_used >= 2:
+        src_line = (
+            f"• Source: 📡 IDW blend of {stations_used} nearby sensors "
+            f"(closest: {src_name}, {src_dist} km)"
+        )
+    elif src_type == "GROUND_SENSOR":
+        src_line = f"• Source: 📡 Ground sensor ({src_name}, {src_dist} km away)"
+    else:
+        src_line = "• Source: 🛰️ ECMWF CAMS satellite (no ground station within 15 km)"
     title = header or f"{emoji} <b>Ho Chi Minh City — {district}</b>"
     advice = ADVICE_EN.get(cat, "")
     lines = [

@@ -116,7 +116,7 @@ models:
               values: ["morning_digest", "spike_alert"]
 
   - name: mart_hcmc_fused_now
-    description: "Geospatial Haversine fusion of live WAQI/OpenAQ ground sensors (<=15 km) with Open-Meteo fallback across all 22 HCMC districts."
+    description: "Geospatial Spatial IDW (1/d^2) fusion of live WAQI/OpenAQ ground sensors (<=15 km) with ECMWF CAMS fallback across all 22 HCMC districts."
     columns:
       - name: zone_id
         tests:
@@ -130,3 +130,11 @@ models:
           - not_null
           - accepted_values:
               values: ["GROUND_SENSOR", "SATELLITE_MODEL"]
+      - name: fusion_method
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["IDW_MULTI_STATION", "GROUND_NEAREST", "CAMS_SATELLITE"]
+      - name: stations_used_count
+        tests:
+          - not_null

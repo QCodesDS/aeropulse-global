@@ -253,7 +253,8 @@ def export_serving_artifacts(duckdb_path: Path, output_dir: Path = DASHBOARD_DAT
                 aqi_category, aqi_color_hex, running_score,
                 pm25_rolling_24h_avg, pm25_delta_prev_hour,
                 model_pm25, model_us_aqi,
-                data_source_type, source_station_name, source_distance_km
+                data_source_type, fusion_method, stations_used_count,
+                source_station_name, source_distance_km
             FROM main_gold.mart_hcmc_fused_now
             ORDER BY {region_order_sql}, district
             """,

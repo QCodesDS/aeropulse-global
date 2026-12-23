@@ -62,6 +62,52 @@ def test_iceberg_to_dbt_gold_and_serving_export(tmp_path: Path) -> None:
                 }
             )
 
+    # Add 2 WAQI physical ground stations at exact 1.0 km and 2.0 km from District 1
+    # to mathematically verify Inverse Distance Weighting (1 / d^2):
+    # w1 = 1/1^2 = 1.0 (AQI=80, PM2.5=26.0), w2 = 1/2^2 = 0.25 (AQI=40, PM2.5=10.0)
+    # Expected IDW: AQI = round((80*1 + 40*0.25)/1.25) = 72, PM2.5 = 22.8
+    d1 = MONITORED_ZONES[0]
+    raw_records.extend(
+        [
+            {
+                "record_id": compute_record_id("waqi", "waqi-station-near", now_hour),
+                "source": "waqi",
+                "zone_id": "waqi-station-near",
+                "city": "Ho Chi Minh City",
+                "district": "Test Station Near (1km)",
+                "country_code": "VN",
+                "latitude": round(d1.latitude + 1.0 / 111.195, 6),
+                "longitude": d1.longitude,
+                "observed_at_utc": now_hour,
+                "observed_date": now_hour.date(),
+                "pm25": 26.0,
+                "pm10": None,
+                "us_aqi": 80,
+                "is_forecast": False,
+                "ingested_at_utc": now_hour,
+                "batch_id": "test-gold-batch",
+            },
+            {
+                "record_id": compute_record_id("waqi", "waqi-station-far", now_hour),
+                "source": "waqi",
+                "zone_id": "waqi-station-far",
+                "city": "Ho Chi Minh City",
+                "district": "Test Station Far (2km)",
+                "country_code": "VN",
+                "latitude": round(d1.latitude - 2.0 / 111.195, 6),
+                "longitude": d1.longitude,
+                "observed_at_utc": now_hour,
+                "observed_date": now_hour.date(),
+                "pm25": 10.0,
+                "pm10": None,
+                "us_aqi": 40,
+                "is_forecast": False,
+                "ingested_at_utc": now_hour,
+                "batch_id": "test-gold-batch",
+            },
+        ]
+    )
+
     # Add 1 faulty record to verify Quarantine flows into mart_zone_quality_sla
     bad_zone = MONITORED_ZONES[0]
     raw_records.append(
@@ -110,6 +156,19 @@ def test_iceberg_to_dbt_gold_and_serving_export(tmp_path: Path) -> None:
     assert payload["meta"]["total_zones"] == len(MONITORED_ZONES)
     assert payload["meta"]["total_quarantined_records"] == 1
     assert len(payload["latest"]) == len(MONITORED_ZONES)
+    latest_by_id = {row["zone_id"]: row for row in payload["latest"]}
+    d1_row = latest_by_id[d1.zone_id]
+    assert d1_row["data_source_type"] == "GROUND_SENSOR"
+    assert d1_row["fusion_method"] == "IDW_MULTI_STATION"
+    assert d1_row["stations_used_count"] == 2
+    assert d1_row["us_aqi"] == 72
+    assert d1_row["pm25"] == 22.8
+
+    can_gio_row = latest_by_id["hcmc-can-gio"]
+    assert can_gio_row["data_source_type"] == "SATELLITE_MODEL"
+    assert can_gio_row["fusion_method"] == "CAMS_SATELLITE"
+    assert can_gio_row["stations_used_count"] == 0
+
     assert len(payload["running_windows_by_zone"][bad_zone.zone_id]) >= 3
     assert len(payload["product_analytics"]["funnel"]) == 5
     assert len(payload["product_analytics"]["retention_cohorts"]) >= 5

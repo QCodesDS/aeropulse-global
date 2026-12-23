@@ -1,7 +1,7 @@
--- Hero Multi-Source Geospatial Fusion Mart:
--- For each of HCMC's 22 districts, fuses live physical ground-sensor measurements (WAQI/OpenAQ)
--- within a 15 km Haversine radius, falling back gracefully to Open-Meteo CAMS for outer counties
--- or whenever ground-sensor APIs are offline/unconfigured.
+-- Hero Multi-Source Geospatial Fusion Mart (Spatial IDW — Inverse Distance Weighting):
+-- For each of HCMC's 22 districts, fuses ALL live physical ground-sensor measurements (WAQI/OpenAQ)
+-- within a 15 km Haversine radius using Inverse Distance Weighting w_i = 1 / max(d_i, 0.5)^2,
+-- falling back gracefully to ECMWF CAMS (Open-Meteo) when no ground sensor exists within 15 km.
 
 with latest_model as (
     select
@@ -68,15 +68,39 @@ candidate_matches as (
     inner join {{ ref('stg_ground_stations') }} s on true
 ),
 
-nearest_station as (
+eligible_stations as (
     select
         *,
+        -- Inverse Distance Squared Weight (floor distance at 0.5 km to avoid singularity)
+        1.0 / power(greatest(distance_km, 0.5), 2) as idw_weight,
         row_number() over (
             partition by zone_id
             order by distance_km asc, station_observed_at_utc desc
         ) as dist_rank
     from candidate_matches
     where distance_km <= 15.0
+),
+
+idw_aggregated as (
+    select
+        zone_id,
+        count(*) as stations_used_count,
+        sum(station_pm25 * idw_weight) / nullif(sum(idw_weight), 0.0) as idw_pm25,
+        round(sum(station_us_aqi * idw_weight) / nullif(sum(idw_weight), 0.0)) as idw_us_aqi,
+        max(station_observed_at_utc) as freshest_station_utc,
+        min(distance_km) as nearest_distance_km
+    from eligible_stations
+    group by zone_id
+),
+
+nearest_station as (
+    select
+        zone_id,
+        station_id,
+        station_name,
+        distance_km
+    from eligible_stations
+    where dist_rank = 1
 ),
 
 fused_raw as (
@@ -87,12 +111,12 @@ fused_raw as (
         d.district_vi,
         d.country_code,
         d.region,
-        coalesce(ns.station_observed_at_utc, d.observed_at_utc) as observed_at_utc,
+        coalesce(idw.freshest_station_utc, d.observed_at_utc) as observed_at_utc,
         d.observed_at_local,
         d.local_hour,
-        round(coalesce(ns.station_pm25, d.model_pm25), 1) as pm25,
+        round(coalesce(idw.idw_pm25, d.model_pm25), 1) as pm25,
         round(d.pm10, 1) as pm10,
-        cast(coalesce(ns.station_us_aqi, d.model_us_aqi) as integer) as us_aqi,
+        cast(coalesce(idw.idw_us_aqi, d.model_us_aqi) as integer) as us_aqi,
         d.eu_aqi,
         round(d.no2, 1) as no2,
         round(d.ozone, 1) as ozone,
@@ -105,15 +129,23 @@ fused_raw as (
         round(d.model_pm25, 1) as model_pm25,
         d.model_us_aqi,
         case
-            when ns.station_id is not null then 'GROUND_SENSOR'
+            when idw.stations_used_count is not null and idw.stations_used_count > 0
+                then 'GROUND_SENSOR'
             else 'SATELLITE_MODEL'
         end as data_source_type,
+        case
+            when coalesce(idw.stations_used_count, 0) >= 2 then 'IDW_MULTI_STATION'
+            when coalesce(idw.stations_used_count, 0) = 1 then 'GROUND_NEAREST'
+            else 'CAMS_SATELLITE'
+        end as fusion_method,
+        cast(coalesce(idw.stations_used_count, 0) as integer) as stations_used_count,
         coalesce(ns.station_name, 'Open-Meteo CAMS') as source_station_name,
-        round(ns.distance_km, 1) as source_distance_km
+        round(coalesce(ns.distance_km, idw.nearest_distance_km), 1) as source_distance_km
     from district_now d
+    left join idw_aggregated idw
+        on d.zone_id = idw.zone_id
     left join nearest_station ns
         on d.zone_id = ns.zone_id
-       and ns.dist_rank = 1
 )
 
 select

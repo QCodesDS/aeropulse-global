@@ -485,6 +485,15 @@ function initMapIfNeeded() {
   updateZoomClass();
 }
 
+function shortSourceLabel(z) {
+  if (z.data_source_type !== "GROUND_SENSOR") return t("srcSatShort");
+  const n = Number(z.stations_used_count || 1);
+  if (n >= 2) {
+    return state.lang === "vi" ? `Gộp ${n} trạm` : `${n} sensors`;
+  }
+  return t("srcGroundShort");
+}
+
 function renderMapBoundaries() {
   initMapIfNeeded();
   if (!state.mapInstance || !state.boundariesGeoJson || !state.payload) return;
@@ -520,8 +529,7 @@ function renderMapBoundaries() {
       const zoneId = feature.properties.zone_id;
       const z = latestByZone[zoneId];
       if (z) {
-        const srcShort =
-          z.data_source_type === "GROUND_SENSOR" ? t("srcGroundShort") : t("srcSatShort");
+        const srcShort = shortSourceLabel(z);
         layer.bindTooltip(
           `<strong>${districtLabel(z)}</strong><br/>AQI ${z.us_aqi ?? "-"} · PM2.5 ${z.pm25 ?? "-"} µg/m³ · ${srcShort}`,
           { sticky: true, direction: "top", offset: [0, -8] }
@@ -580,7 +588,7 @@ function renderMapMarkers(panToSelected = false) {
       zIndexOffset: isSel ? 600 : 120,
     });
 
-    const srcShort = z.data_source_type === "GROUND_SENSOR" ? t("srcGroundShort") : t("srcSatShort");
+    const srcShort = shortSourceLabel(z);
     marker.bindTooltip(
       `<strong>${districtLabel(z)}</strong><br/>AQI ${z.us_aqi ?? "-"} · PM2.5 ${z.pm25 ?? "-"} µg/m³ · ${srcShort}`,
       { direction: "top", offset: [0, -14] }
@@ -916,10 +924,18 @@ function renderHero() {
   if (isGround) {
     const stName = z.source_station_name || "WAQI";
     const dist = z.source_distance_km;
-    srcText.textContent =
-      state.lang === "vi"
-        ? `${t("srcGroundPrefix")} ${stName} (cách ${dist} km)`
-        : `${t("srcGroundPrefix")} ${stName} (${dist} km away)`;
+    const count = Number(z.stations_used_count || 1);
+    if (count >= 2) {
+      srcText.textContent =
+        state.lang === "vi"
+          ? `Gộp ${count} trạm quanh khu vực · gần nhất ${stName} (${dist} km)`
+          : `IDW blend of ${count} nearby sensors · closest ${stName} (${dist} km)`;
+    } else {
+      srcText.textContent =
+        state.lang === "vi"
+          ? `${t("srcGroundPrefix")} ${stName} (cách ${dist} km)`
+          : `${t("srcGroundPrefix")} ${stName} (${dist} km away)`;
+    }
     srcPill.title = srcText.textContent;
   } else {
     srcText.textContent = t("srcSatFull");
@@ -1183,7 +1199,7 @@ function renderRankingTable() {
       const barW = Math.max(6, Math.round((Number(z.pm25 || 0) / maxPm) * 100));
       const isGround = z.data_source_type === "GROUND_SENSOR";
       const srcDot = isGround ? "#10b981" : "#94a3b8";
-      const srcTxt = isGround ? t("srcGroundShort") : t("srcSatShort");
+      const srcTxt = shortSourceLabel(z);
       const col = z.aqi_color_hex || "#10b981";
       return `
         <tr data-zone="${z.zone_id}" class="clickable ${sel ? "row-selected" : ""}">
