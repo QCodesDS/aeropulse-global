@@ -51,10 +51,11 @@ jobs:
             echo "Skipping live Telegram alert dispatch (secrets not configured yet)."
           fi
 
-      - name: Bust browser/CDN cache for static JS & CSS assets
+      - name: Bust browser/CDN cache for static JS, CSS & Service Worker assets
         run: |
           SHORT_SHA="${GITHUB_SHA::7}"
           sed -i -E "s|\./styles\.css[^\"]*|\./styles.css?v=${SHORT_SHA}|g; s|\./app\.js[^\"]*|\./app.js?v=${SHORT_SHA}|g" dashboard/index.html
+          sed -i -E "s|aeropulse-hcmc-v1|aeropulse-hcmc-${SHORT_SHA}|g" dashboard/sw.js
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

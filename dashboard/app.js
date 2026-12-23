@@ -84,6 +84,14 @@ const I18N = {
     avoidSuffix: "— Nên ưu tiên khung giờ sáng sớm nếu tập thể dục ngoài trời.",
     footerCredit: "Không Khí TP.HCM · Gộp trạm đo thực địa (WAQI) & vệ tinh châu Âu (ECMWF CAMS) · Cập nhật mỗi giờ",
     footerTechBtn: "Góc Kỹ sư / Tuyển dụng",
+    installAppBtn: "Cài lên màn hình chính",
+    pinnedLabel: "Đã ghim",
+    nearMeBtn: "Gần tôi",
+    locatingBtn: "Đang định vị...",
+    pinBtn: "Ghim",
+    pinnedBtn: "Đã ghim",
+    shareBtn: "Chia sẻ",
+    nowLabel: "Hiện tại",
     noQuarantine: "0 bản ghi lỗi trong snapshot hiện tại.",
     advice: {
       Good: "Không khí sạch và dễ chịu. Lý tưởng để chạy bộ, đạp xe hoặc cho trẻ nhỏ ra công viên.",
@@ -170,6 +178,14 @@ const I18N = {
     avoidSuffix: "— Early morning hours are cleaner for outdoor workouts.",
     footerCredit: "AeroPulse HCMC · Ground sensors (WAQI) + ECMWF CAMS satellite · Refreshed hourly",
     footerTechBtn: "Engineering / Recruiter View",
+    installAppBtn: "Install App",
+    pinnedLabel: "Pinned",
+    nearMeBtn: "Near me",
+    locatingBtn: "Locating...",
+    pinBtn: "Pin",
+    pinnedBtn: "Pinned",
+    shareBtn: "Share",
+    nowLabel: "Now",
     noQuarantine: "0 anomalies quarantined in current snapshot.",
     advice: {
       Good: "Clean, fresh air. Ideal for running, cycling, and outdoor family activities.",
@@ -205,7 +221,17 @@ const STORAGE_KEYS = {
   district: "aeropulse_hcmc_district",
   theme: "aeropulse_hcmc_theme",
   lang: "aeropulse_hcmc_lang",
+  pinned: "aeropulse_hcmc_pinned",
 };
+
+function loadPinnedZones() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.pinned) || "[]");
+    return Array.isArray(raw) ? raw.filter((x) => typeof x === "string").slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+}
 
 const HCMC_CENTER = [10.772, 106.695];
 const HCMC_DEFAULT_ZOOM = 11;
@@ -226,12 +252,16 @@ const ALWAYS_VISIBLE_PIN_LABELS = new Set([
 
 const urlParams = new URLSearchParams(window.location.search);
 const initialTechMode = urlParams.get("view") === "tech";
+const initialDistrictParam = urlParams.get("district");
 
 const state = {
   payload: null,
   boundariesGeoJson: null,
   coordsByZone: {},
   shortLabelsByZone: {},
+  pinnedZones: loadPinnedZones(),
+  toastTimer: null,
+  deferredInstallPrompt: null,
   lang: initialTechMode ? "en" : localStorage.getItem(STORAGE_KEYS.lang) || "vi",
   theme: localStorage.getItem(STORAGE_KEYS.theme) || "light",
   techMode: initialTechMode,
@@ -239,7 +269,8 @@ const state = {
   region: "ALL",
   searchQuery: "",
   sortAsc: true,
-  selectedZoneId: localStorage.getItem(STORAGE_KEYS.district) || "hcmc-district-1",
+  selectedZoneId:
+    initialDistrictParam || localStorage.getItem(STORAGE_KEYS.district) || "hcmc-district-1",
   chartMetric: "pm25",
   chartInstance: null,
   mapInstance: null,
@@ -247,6 +278,26 @@ const state = {
   boundariesLayer: null,
   markersLayer: null,
 };
+
+function showToast(msg) {
+  const el = document.getElementById("ux-toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  if (state.toastTimer) clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371.0;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
 
 function t(key) {
   return I18N[state.lang][key] || key;
@@ -556,6 +607,7 @@ function selectDistrict(zoneId, opts = { scrollTop: false, panMap: true }) {
   localStorage.setItem(STORAGE_KEYS.district, zoneId);
   const sel = document.getElementById("quick-district-select");
   if (sel) sel.value = zoneId;
+  renderPinnedBar();
   renderHero();
   renderWindows();
   renderChart();
@@ -563,6 +615,233 @@ function selectDistrict(zoneId, opts = { scrollTop: false, panMap: true }) {
   renderRankingTable();
   if (opts.scrollTop) {
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+function renderPinnedBar() {
+  const bar = document.getElementById("pinned-bar");
+  const chipsEl = document.getElementById("pinned-chips");
+  if (!bar || !chipsEl || !state.payload) return;
+
+  const latestById = {};
+  (state.payload.latest || []).forEach((z) => {
+    latestById[z.zone_id] = z;
+  });
+  const validPinned = state.pinnedZones.filter((id) => latestById[id]);
+
+  if (validPinned.length === 0) {
+    bar.classList.add("hidden");
+    chipsEl.innerHTML = "";
+    return;
+  }
+
+  bar.classList.remove("hidden");
+  chipsEl.innerHTML = validPinned
+    .map((id) => {
+      const z = latestById[id];
+      const active = id === state.selectedZoneId;
+      const col = z.aqi_color_hex || "#10b981";
+      return `
+        <button class="pinned-chip ${active ? "active" : ""}" data-zone="${id}" type="button">
+          <span class="dot" style="background:${col}"></span>
+          <span>${districtLabel(z)}</span>
+          <span class="pinned-chip-aqi tabular-nums" style="color:${col}">${z.us_aqi ?? "-"}</span>
+        </button>
+      `;
+    })
+    .join("");
+
+  chipsEl.querySelectorAll(".pinned-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectDistrict(btn.getAttribute("data-zone"), { scrollTop: false, panMap: true });
+    });
+  });
+}
+
+function updatePinButtonState() {
+  const btn = document.getElementById("pin-district-btn");
+  const lbl = document.getElementById("pin-btn-label");
+  if (!btn || !lbl) return;
+  const pinned = state.pinnedZones.includes(state.selectedZoneId);
+  btn.classList.toggle("is-pinned", pinned);
+  lbl.textContent = pinned ? t("pinnedBtn") : t("pinBtn");
+}
+
+function togglePinCurrent() {
+  const id = state.selectedZoneId;
+  const z = (state.payload?.latest || []).find((x) => x.zone_id === id);
+  if (!z) return;
+  const idx = state.pinnedZones.indexOf(id);
+  if (idx >= 0) {
+    state.pinnedZones.splice(idx, 1);
+    showToast(
+      state.lang === "vi" ? `Đã bỏ ghim ${districtLabel(z)}` : `Unpinned ${districtLabel(z)}`
+    );
+  } else {
+    if (state.pinnedZones.length >= 5) {
+      state.pinnedZones.shift();
+    }
+    state.pinnedZones.push(id);
+    showToast(
+      state.lang === "vi"
+        ? `Đã ghim ${districtLabel(z)} để chuyển nhanh 1 chạm`
+        : `Pinned ${districtLabel(z)} for 1-tap switching`
+    );
+  }
+  localStorage.setItem(STORAGE_KEYS.pinned, JSON.stringify(state.pinnedZones));
+  updatePinButtonState();
+  renderPinnedBar();
+}
+
+function handleLocateMe() {
+  const btn = document.getElementById("locate-btn");
+  if (!navigator.geolocation) {
+    showToast(
+      state.lang === "vi"
+        ? "Trình duyệt chưa hỗ trợ định vị GPS."
+        : "Geolocation is not supported by this browser."
+    );
+    return;
+  }
+  const span = btn.querySelector("span");
+  btn.disabled = true;
+  if (span) span.textContent = t("locatingBtn");
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      btn.disabled = false;
+      if (span) span.textContent = t("nearMeBtn");
+      const { latitude, longitude } = pos.coords;
+      let bestId = null;
+      let bestDist = Infinity;
+      Object.entries(state.coordsByZone).forEach(([zoneId, c]) => {
+        const d = haversineKm(latitude, longitude, c.lat, c.lon);
+        if (d < bestDist) {
+          bestDist = d;
+          bestId = zoneId;
+        }
+      });
+      if (!bestId) return;
+      const z = (state.payload?.latest || []).find((x) => x.zone_id === bestId);
+      selectDistrict(bestId, { scrollTop: false, panMap: true });
+      const distStr = bestDist.toFixed(1);
+      if (bestDist > 45) {
+        showToast(
+          state.lang === "vi"
+            ? `Bạn đang ở ngoài TP.HCM — hiển thị gần nhất: ${districtLabel(z)}`
+            : `Outside HCMC — showing nearest district: ${districtLabel(z)}`
+        );
+      } else {
+        showToast(
+          state.lang === "vi"
+            ? `Đã chọn ${districtLabel(z)} (cách ${distStr} km)`
+            : `Selected ${districtLabel(z)} (${distStr} km away)`
+        );
+      }
+    },
+    () => {
+      btn.disabled = false;
+      if (span) span.textContent = t("nearMeBtn");
+      showToast(
+        state.lang === "vi"
+          ? "Chưa có quyền vị trí — bạn có thể chọn quận trực tiếp trên bản đồ."
+          : "Location permission declined — pick any district on the map."
+      );
+    },
+    { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+  );
+}
+
+async function handleShare() {
+  const z = (state.payload?.latest || []).find((x) => x.zone_id === state.selectedZoneId);
+  if (!z) return;
+  const windows = (state.payload?.running_windows_by_zone || {})[z.zone_id] || [];
+  const bestWin = windows.find((w) => w.window_type === "RECOMMENDED");
+  const latestDateStr = (z.observed_at_local || "").slice(0, 10);
+  const shareUrl = `${window.location.origin}${window.location.pathname}?district=${encodeURIComponent(
+    z.zone_id
+  )}`;
+  const rainTxt = Number(z.precipitation_mm || 0) > 0.2 ? t("rainWeather") : t("dryWeather");
+
+  const text =
+    state.lang === "vi"
+      ? `${districtLabel(z)} (${formatVnTime(z.observed_at_utc)}): AQI ${z.us_aqi ?? "-"} — ${categoryLabel(
+          z.aqi_category || "Unknown"
+        )} · PM2.5 ${z.pm25 ?? "-"} µg/m³ · ${z.temperature_c ?? "-"}°C ${rainTxt}.${
+          bestWin ? ` Giờ sạch nhất: ${formatLocalWindow(bestWin, latestDateStr)}.` : ""
+        }`
+      : `${districtLabel(z)} (${formatVnTime(z.observed_at_utc)}): AQI ${z.us_aqi ?? "-"} — ${
+          z.aqi_category || "Unknown"
+        } · PM2.5 ${z.pm25 ?? "-"} µg/m³ · ${z.temperature_c ?? "-"}°C ${rainTxt}.${
+          bestWin ? ` Cleanest hour: ${formatLocalWindow(bestWin, latestDateStr)}.` : ""
+        }`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: `${districtLabel(z)} — ${t("brandName")}`,
+        text,
+        url: shareUrl,
+      });
+      return;
+    } catch {
+      // User cancelled native share or fallback to clipboard
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(`${text}\n${shareUrl}`);
+    showToast(
+      state.lang === "vi"
+        ? "Đã chép bản tin — dán ngay vào Zalo hoặc Messenger!"
+        : "Copied air quality summary & link to clipboard!"
+    );
+  } catch {
+    showToast(shareUrl);
+  }
+}
+
+function renderTrendDelta(zoneId) {
+  const el = document.getElementById("spot-trend-line");
+  if (!el || !state.payload) return;
+  const series = (state.payload.series_by_zone || {})[zoneId] || [];
+  let lastObsIdx = -1;
+  for (let i = 0; i < series.length; i += 1) {
+    if (!series[i].is_forecast && series[i].pm25 != null) {
+      lastObsIdx = i;
+    }
+  }
+  if (lastObsIdx < 1) {
+    el.classList.add("hidden");
+    return;
+  }
+  const lookback = Math.min(2, lastObsIdx);
+  const currPm = Number(series[lastObsIdx].pm25);
+  const prevPm = Number(series[lastObsIdx - lookback].pm25);
+  if (Number.isNaN(currPm) || Number.isNaN(prevPm)) {
+    el.classList.add("hidden");
+    return;
+  }
+  const delta = currPm - prevPm;
+  el.classList.remove("hidden", "trend-down", "trend-up");
+
+  if (delta <= -1.5) {
+    el.classList.add("trend-down");
+    el.textContent =
+      state.lang === "vi"
+        ? `↓ Bụi giảm ${Math.abs(delta).toFixed(1)} µg/m³ so với ${lookback}h trước · Đang sạch dần`
+        : `↓ PM2.5 down ${Math.abs(delta).toFixed(1)} µg/m³ vs ${lookback}h ago · Clearing up`;
+  } else if (delta >= 1.5) {
+    el.classList.add("trend-up");
+    el.textContent =
+      state.lang === "vi"
+        ? `↑ Bụi tăng ${delta.toFixed(1)} µg/m³ so với ${lookback}h trước · Đang tăng nhẹ`
+        : `↑ PM2.5 up ${delta.toFixed(1)} µg/m³ vs ${lookback}h ago · Rising`;
+  } else {
+    el.textContent =
+      state.lang === "vi"
+        ? `→ Ổn định trong ${lookback} giờ qua`
+        : `→ Steady over the past ${lookback}h`;
   }
 }
 
@@ -660,6 +939,9 @@ function renderHero() {
     state.lang === "vi"
       ? `${z.temperature_c ?? "-"}°C · ${rainTxt} · Độ ẩm ${z.relative_humidity_pct ?? "-"}%`
       : `${z.temperature_c ?? "-"}°C · ${rainTxt} · Humidity ${z.relative_humidity_pct ?? "-"}%`;
+
+  updatePinButtonState();
+  renderTrendDelta(z.zone_id);
 }
 
 function renderWindows() {
@@ -775,9 +1057,65 @@ function renderChart() {
   const ctx = document.getElementById("trend-chart").getContext("2d");
   if (state.chartInstance) state.chartInstance.destroy();
 
+  let nowIdx = -1;
+  for (let i = 0; i < series.length; i += 1) {
+    if (!series[i].is_forecast) nowIdx = i;
+  }
+
+  const nowLabelText = t("nowLabel");
+  const surfaceColor = cs.getPropertyValue("--surface").trim() || "#ffffff";
+  const nowMarkerPlugin = {
+    id: "nowMarker",
+    afterDatasetsDraw(chart) {
+      if (nowIdx < 0 || !chart.scales?.x) return;
+      const x = chart.scales.x.getPixelForValue(nowIdx);
+      const { top, bottom, left, right } = chart.chartArea;
+      if (x < left || x > right) return;
+      const c = chart.ctx;
+      c.save();
+      c.beginPath();
+      c.setLineDash([4, 4]);
+      c.strokeStyle = accentColor;
+      c.globalAlpha = 0.65;
+      c.lineWidth = 1.4;
+      c.moveTo(x, top + 18);
+      c.lineTo(x, bottom);
+      c.stroke();
+
+      c.setLineDash([]);
+      c.globalAlpha = 1;
+      c.font = '600 10.5px "Be Vietnam Pro", sans-serif';
+      const padX = 7;
+      const tw = c.measureText(nowLabelText).width;
+      const bw = tw + padX * 2;
+      const bh = 18;
+      const bx = Math.min(Math.max(x - bw / 2, left + 2), right - bw - 2);
+      const by = top;
+
+      c.fillStyle = surfaceColor;
+      c.strokeStyle = accentColor;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      if (c.roundRect) {
+        c.roundRect(bx, by, bw, bh, 9);
+      } else {
+        c.rect(bx, by, bw, bh);
+      }
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = accentColor;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(nowLabelText, bx + bw / 2, by + bh / 2 + 0.5);
+      c.restore();
+    },
+  };
+
   state.chartInstance = new Chart(ctx, {
     type: "line",
     data: { labels, datasets },
+    plugins: [nowMarkerPlugin],
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -1020,6 +1358,7 @@ function renderAll() {
     meta.generated_at_utc
   )}`;
   renderQuickSelect();
+  renderPinnedBar();
   renderHero();
   renderWindows();
   renderChart();
@@ -1027,6 +1366,18 @@ function renderAll() {
   renderRankingTable();
   renderDqPanel();
   renderProductPanel();
+}
+
+function registerPwa() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    state.deferredInstallPrompt = e;
+    const btn = document.getElementById("install-pwa-btn");
+    if (btn) btn.classList.remove("hidden");
+  });
 }
 
 function wireEvents() {
@@ -1046,6 +1397,21 @@ function wireEvents() {
   document.getElementById("quick-district-select").addEventListener("change", (e) => {
     selectDistrict(e.target.value, { scrollTop: false, panMap: true });
   });
+
+  document.getElementById("locate-btn").addEventListener("click", handleLocateMe);
+  document.getElementById("pin-district-btn").addEventListener("click", togglePinCurrent);
+  document.getElementById("share-btn").addEventListener("click", handleShare);
+
+  const installBtn = document.getElementById("install-pwa-btn");
+  if (installBtn) {
+    installBtn.addEventListener("click", async () => {
+      if (!state.deferredInstallPrompt) return;
+      state.deferredInstallPrompt.prompt();
+      await state.deferredInstallPrompt.userChoice;
+      state.deferredInstallPrompt = null;
+      installBtn.classList.add("hidden");
+    });
+  }
 
   document.getElementById("map-reset-btn").addEventListener("click", () => {
     if (!state.mapInstance) return;
@@ -1113,6 +1479,7 @@ function wireEvents() {
 
 async function init() {
   wireEvents();
+  registerPwa();
   applyTheme();
   applyTechMode();
   try {
