@@ -537,8 +537,11 @@ function renderHero() {
   document.getElementById("spot-advice").textContent =
     I18N[state.lang].advice[cat] || I18N[state.lang].advice.Unknown;
 
-  const pct = Math.max(2, Math.min(98, (Number(z.us_aqi || 0) / 300) * 100));
-  document.getElementById("aqi-pointer").style.left = `${pct}%`;
+  // Exact 0–250+ US EPA scale alignment (50 = 20%, 100 = 40%, 150 = 60%, 200 = 80%, 250+ = 100%)
+  const pct = Math.max(1, Math.min(99, (Number(z.us_aqi || 0) / 250) * 100));
+  const pointerEl = document.getElementById("aqi-pointer");
+  pointerEl.style.left = `${pct}%`;
+  pointerEl.style.borderColor = color;
 
   // Source provenance pill
   const srcPill = document.getElementById("spot-source-pill");
