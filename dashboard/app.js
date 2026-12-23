@@ -207,15 +207,31 @@ const STORAGE_KEYS = {
   lang: "aeropulse_hcmc_lang",
 };
 
-const HCMC_CENTER = [10.775, 106.705];
+const HCMC_CENTER = [10.772, 106.695];
 const HCMC_DEFAULT_ZOOM = 11;
+
+// Outer / large-area districts whose micro-labels are always clear even at zoom 11
+const ALWAYS_VISIBLE_PIN_LABELS = new Set([
+  "hcmc-thu-duc",
+  "hcmc-district-7",
+  "hcmc-nha-be",
+  "hcmc-can-gio",
+  "hcmc-cu-chi",
+  "hcmc-hoc-mon",
+  "hcmc-binh-chanh",
+  "hcmc-district-12",
+  "hcmc-go-vap",
+  "hcmc-binh-tan",
+]);
 
 const urlParams = new URLSearchParams(window.location.search);
 const initialTechMode = urlParams.get("view") === "tech";
 
 const state = {
   payload: null,
+  boundariesGeoJson: null,
   coordsByZone: {},
+  shortLabelsByZone: {},
   lang: initialTechMode ? "en" : localStorage.getItem(STORAGE_KEYS.lang) || "vi",
   theme: localStorage.getItem(STORAGE_KEYS.theme) || "light",
   techMode: initialTechMode,
@@ -228,7 +244,7 @@ const state = {
   chartInstance: null,
   mapInstance: null,
   tileLayer: null,
-  refTileLayer: null,
+  boundariesLayer: null,
   markersLayer: null,
 };
 
@@ -298,6 +314,7 @@ function applyTheme() {
   localStorage.setItem(STORAGE_KEYS.theme, state.theme);
   updateMapTiles();
   if (state.payload) {
+    renderMapBoundaries();
     renderChart();
   }
 }
@@ -371,38 +388,33 @@ function applyTranslations() {
 }
 
 /* ============================================================================
-   Interactive Leaflet Street Map (Esri Light/Dark Gray Canvas — 0 USD, No Key)
+   Interactive Leaflet Map: Esri Gray Canvas Base + Official 22-District GeoJSON
    ============================================================================ */
 function updateMapTiles() {
   if (!state.mapInstance || typeof L === "undefined") return;
   const isDark = state.theme === "dark";
+  // Base canvas only (roads, rivers, Saigon River) — we render accurate post-2021
+  // 22-district GeoJSON polygons & synchronized labels ourselves instead of Esri's legacy text.
   const baseUrl = isDark
     ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
     : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}";
-  const refUrl = isDark
-    ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
-    : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
 
   if (state.tileLayer) {
     state.mapInstance.removeLayer(state.tileLayer);
   }
-  if (state.refTileLayer) {
-    state.mapInstance.removeLayer(state.refTileLayer);
-  }
 
   state.tileLayer = L.tileLayer(baseUrl, {
-    attribution: "&copy; Esri",
+    attribution: "&copy; Esri · GADM",
     maxZoom: 15,
     minZoom: 9,
     zIndex: 1,
   }).addTo(state.mapInstance);
+}
 
-  state.refTileLayer = L.tileLayer(refUrl, {
-    maxZoom: 15,
-    minZoom: 9,
-    opacity: isDark ? 0.92 : 0.88,
-    zIndex: 2,
-  }).addTo(state.mapInstance);
+function updateZoomClass() {
+  const box = document.getElementById("hcmc-leaflet-map");
+  if (!box || !state.mapInstance) return;
+  box.classList.toggle("map-zoomed", state.mapInstance.getZoom() >= 12);
 }
 
 function initMapIfNeeded() {
@@ -418,12 +430,78 @@ function initMapIfNeeded() {
   state.mapInstance.attributionControl.setPrefix(false);
   updateMapTiles();
   state.markersLayer = L.layerGroup().addTo(state.mapInstance);
+  state.mapInstance.on("zoomend", updateZoomClass);
+  updateZoomClass();
+}
+
+function renderMapBoundaries() {
+  initMapIfNeeded();
+  if (!state.mapInstance || !state.boundariesGeoJson || !state.payload) return;
+
+  if (state.boundariesLayer) {
+    state.mapInstance.removeLayer(state.boundariesLayer);
+  }
+
+  const latestByZone = {};
+  (state.payload.latest || []).forEach((z) => {
+    latestByZone[z.zone_id] = z;
+  });
+  const isDark = state.theme === "dark";
+
+  const styleForZone = (zoneId, hovered = false) => {
+    const z = latestByZone[zoneId];
+    const isSel = zoneId === state.selectedZoneId;
+    const fill = (z && z.aqi_color_hex) || "#10b981";
+    const strokeDefault = isDark ? "rgba(148, 163, 184, 0.5)" : "rgba(71, 85, 105, 0.42)";
+    const strokeSelected = isDark ? "#38bdf8" : "#0284c7";
+    return {
+      fillColor: fill,
+      fillOpacity: isSel ? 0.3 : hovered ? 0.24 : 0.13,
+      color: isSel ? strokeSelected : strokeDefault,
+      weight: isSel ? 2.4 : hovered ? 1.8 : 1.0,
+      opacity: 1,
+    };
+  };
+
+  state.boundariesLayer = L.geoJSON(state.boundariesGeoJson, {
+    style: (feature) => styleForZone(feature.properties.zone_id, false),
+    onEachFeature: (feature, layer) => {
+      const zoneId = feature.properties.zone_id;
+      const z = latestByZone[zoneId];
+      if (z) {
+        const srcShort =
+          z.data_source_type === "GROUND_SENSOR" ? t("srcGroundShort") : t("srcSatShort");
+        layer.bindTooltip(
+          `<strong>${districtLabel(z)}</strong><br/>AQI ${z.us_aqi ?? "-"} · PM2.5 ${z.pm25 ?? "-"} µg/m³ · ${srcShort}`,
+          { sticky: true, direction: "top", offset: [0, -8] }
+        );
+      }
+      layer.on("mouseover", () => {
+        layer.setStyle(styleForZone(zoneId, true));
+        if (zoneId !== state.selectedZoneId) layer.bringToFront();
+      });
+      layer.on("mouseout", () => {
+        layer.setStyle(styleForZone(zoneId, false));
+      });
+      layer.on("click", () => {
+        selectDistrict(zoneId, { scrollTop: false, panMap: false });
+      });
+    },
+  }).addTo(state.mapInstance);
+
+  // Keep selected district border cleanly on top
+  state.boundariesLayer.eachLayer((layer) => {
+    if (layer.feature && layer.feature.properties.zone_id === state.selectedZoneId) {
+      layer.bringToFront();
+    }
+  });
 }
 
 function renderMapMarkers(panToSelected = false) {
   initMapIfNeeded();
   if (!state.mapInstance || !state.markersLayer) return;
 
+  renderMapBoundaries();
   state.markersLayer.clearLayers();
   const latest = state.payload.latest || [];
 
@@ -431,19 +509,24 @@ function renderMapMarkers(panToSelected = false) {
     const coord = state.coordsByZone[z.zone_id];
     if (!coord) return;
     const isSel = z.zone_id === state.selectedZoneId;
-    const size = isSel ? 34 : 28;
+    const size = isSel ? 32 : 26;
+    const shortName = state.shortLabelsByZone[z.zone_id] || districtLabel(z);
+    const alwaysLabel = isSel || ALWAYS_VISIBLE_PIN_LABELS.has(z.zone_id);
     const icon = L.divIcon({
       className: "aqi-map-marker",
-      html: `<div class="aqi-pin-bubble ${isSel ? "selected" : ""}" style="background:${
-        z.aqi_color_hex || "#10b981"
-      }">${z.us_aqi ?? "-"}</div>`,
+      html: `<div class="aqi-pin-wrap ${isSel ? "selected" : ""}">
+        <div class="aqi-pin-bubble ${isSel ? "selected" : ""}" style="background:${
+          z.aqi_color_hex || "#10b981"
+        }">${z.us_aqi ?? "-"}</div>
+        <span class="pin-label ${alwaysLabel ? "pin-label-always" : ""}">${shortName}</span>
+      </div>`,
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
     });
 
     const marker = L.marker([coord.lat, coord.lon], {
       icon,
-      zIndexOffset: isSel ? 500 : 100,
+      zIndexOffset: isSel ? 600 : 120,
     });
 
     const srcShort = z.data_source_type === "GROUND_SENSOR" ? t("srcGroundShort") : t("srcSatShort");
@@ -965,7 +1048,13 @@ function wireEvents() {
   });
 
   document.getElementById("map-reset-btn").addEventListener("click", () => {
-    if (state.mapInstance) {
+    if (!state.mapInstance) return;
+    if (state.boundariesLayer) {
+      state.mapInstance.fitBounds(state.boundariesLayer.getBounds(), {
+        padding: [16, 16],
+        animate: true,
+      });
+    } else {
       state.mapInstance.setView(HCMC_CENTER, HCMC_DEFAULT_ZOOM, { animate: true });
     }
   });
@@ -1027,16 +1116,35 @@ async function init() {
   applyTheme();
   applyTechMode();
   try {
-    const resp = await fetch("./data/dashboard_payload.json", { cache: "no-store" });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    state.payload = await resp.json();
-    // Build dynamic coordinate index from dbt dim_zone Gold Mart
+    const [payloadResp, geoResp] = await Promise.all([
+      fetch("./data/dashboard_payload.json", { cache: "no-store" }),
+      fetch("./assets/hcmc_22_districts.geojson").catch(() => null),
+    ]);
+    if (!payloadResp.ok) throw new Error(`HTTP ${payloadResp.status}`);
+    state.payload = await payloadResp.json();
+    if (geoResp && geoResp.ok) {
+      state.boundariesGeoJson = await geoResp.json();
+    }
+
+    // Build dynamic coordinate index (using verified polylabel interior centers when available)
     state.coordsByZone = {};
+    state.shortLabelsByZone = {};
     (state.payload.zones || []).forEach((z) => {
       if (z.latitude != null && z.longitude != null) {
         state.coordsByZone[z.zone_id] = { lat: Number(z.latitude), lon: Number(z.longitude) };
       }
     });
+    if (state.boundariesGeoJson && Array.isArray(state.boundariesGeoJson.features)) {
+      state.boundariesGeoJson.features.forEach((f) => {
+        const p = f.properties || {};
+        if (p.zone_id && p.center_lat != null && p.center_lon != null) {
+          state.coordsByZone[p.zone_id] = { lat: Number(p.center_lat), lon: Number(p.center_lon) };
+        }
+        if (p.zone_id && p.short_label) {
+          state.shortLabelsByZone[p.zone_id] = p.short_label;
+        }
+      });
+    }
     applyTranslations();
   } catch (err) {
     const banner = document.getElementById("error-banner");
