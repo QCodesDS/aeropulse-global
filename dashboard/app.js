@@ -71,9 +71,9 @@ const I18N = {
     thTemp: "Nhiệt độ",
     thAqi: "AQI",
     srcGroundShort: "Trạm đo thật",
-    srcSatShort: "Mô hình",
+    srcSatShort: "Vệ tinh CAMS",
     srcGroundPrefix: "Trạm đo thực địa:",
-    srcSatFull: "Mô hình khí quyển (Open-Meteo)",
+    srcSatFull: "Vệ tinh ECMWF CAMS · chưa có trạm mặt đất trong 15 km",
     updatedAt: "Cập nhật",
     measuredAt: "Đo lúc",
     today: "hôm nay",
@@ -82,7 +82,7 @@ const I18N = {
     rainWeather: "Có mưa",
     avoidPrefix: "Bụi cao nhất vào",
     avoidSuffix: "— Nên ưu tiên khung giờ sáng sớm nếu tập thể dục ngoài trời.",
-    footerCredit: "Không Khí TP.HCM · Gộp dữ liệu trạm quan trắc thực địa (WAQI) & Open-Meteo · Cập nhật mỗi giờ",
+    footerCredit: "Không Khí TP.HCM · Gộp trạm đo thực địa (WAQI) & vệ tinh châu Âu (ECMWF CAMS) · Cập nhật mỗi giờ",
     footerTechBtn: "Góc Kỹ sư / Tuyển dụng",
     noQuarantine: "0 bản ghi lỗi trong snapshot hiện tại.",
     advice: {
@@ -157,9 +157,9 @@ const I18N = {
     thTemp: "Temp",
     thAqi: "AQI",
     srcGroundShort: "Ground sensor",
-    srcSatShort: "Model",
+    srcSatShort: "CAMS Satellite",
     srcGroundPrefix: "Ground sensor:",
-    srcSatFull: "Atmospheric model (Open-Meteo)",
+    srcSatFull: "ECMWF CAMS satellite · no ground station within 15 km",
     updatedAt: "Updated",
     measuredAt: "Measured",
     today: "today",
@@ -168,7 +168,7 @@ const I18N = {
     rainWeather: "Rain",
     avoidPrefix: "Peak dust around",
     avoidSuffix: "— Early morning hours are cleaner for outdoor workouts.",
-    footerCredit: "AeroPulse HCMC · Multi-source ground sensors (WAQI) + Open-Meteo · Refreshed hourly",
+    footerCredit: "AeroPulse HCMC · Ground sensors (WAQI) + ECMWF CAMS satellite · Refreshed hourly",
     footerTechBtn: "Engineering / Recruiter View",
     noQuarantine: "0 anomalies quarantined in current snapshot.",
     advice: {
@@ -735,8 +735,8 @@ function renderRankingTable() {
   if (summaryEl) {
     summaryEl.textContent =
       state.lang === "vi"
-        ? `Tổng hợp trực tiếp ${groundCount} quận từ trạm đo thực địa và ${satCount} huyện ngoại thành từ mô hình khí quyển`
-        : `Live fusion of ${groundCount} ground-sensor districts and ${satCount} outer-ring atmospheric model districts`;
+        ? `Tổng hợp trực tiếp ${groundCount} quận từ trạm đo thực địa và ${satCount} huyện ngoại thành từ vệ tinh ECMWF CAMS`
+        : `Live fusion of ${groundCount} ground-sensor districts and ${satCount} outer-ring ECMWF CAMS satellite districts`;
   }
 
   const q = state.searchQuery.trim().toLowerCase();

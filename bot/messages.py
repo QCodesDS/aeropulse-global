@@ -238,7 +238,7 @@ def format_live_zone_report(
         src_line = (
             f"• Nguồn: 📡 Trạm đo thực địa ({src_name}, cách {src_dist} km)"
             if src_type == "GROUND_SENSOR"
-            else "• Nguồn: 🛰️ Mô hình khí quyển (Open-Meteo)"
+            else "• Nguồn: 🛰️ Vệ tinh ECMWF CAMS (chưa có trạm mặt đất trong 15 km)"
         )
         title = header or f"{emoji} <b>TP.HCM — {district}</b>"
         advice = ADVICE_VI.get(cat, "")
@@ -269,7 +269,7 @@ def format_live_zone_report(
     src_line = (
         f"• Source: 📡 Ground sensor ({src_name}, {src_dist} km away)"
         if src_type == "GROUND_SENSOR"
-        else "• Source: 🛰️ Atmospheric model (Open-Meteo)"
+        else "• Source: 🛰️ ECMWF CAMS satellite (no ground station within 15 km)"
     )
     title = header or f"{emoji} <b>Ho Chi Minh City — {district}</b>"
     advice = ADVICE_EN.get(cat, "")
